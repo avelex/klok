@@ -22,12 +22,16 @@ import {
 import type { Config } from "./config";
 import { Curve } from "./Curve";
 import { KlokMark } from "./Logo";
+import { marketAt, marketNow } from "./market";
 import {
   amount,
+  betterBy,
   endPrice,
   fmt,
   isAsk,
   limitNow,
+  ownerPrice,
+  pct,
   progress,
   short,
   sig,
@@ -109,6 +113,7 @@ function Exchange({ config, chain }: { config: Ready; chain: Chain }) {
   const [orders, refreshOrders] = usePoll(() => view.klok.listOrders(), 8000, [view]);
   const [params] = usePoll<KlokParams>(() => view.settings.read().then((s) => s.params), 30000, [view]);
   const [feed, refreshFeed] = usePoll<Settlement[]>(() => view.klok.recentSettlements(8), 20000, [view]);
+  const [market] = usePoll<number | null>(marketNow, 15000, []);
 
   const [wallet, setWallet] = useState<Wallet | null>(null);
   const [status, setStatus] = useState<Status>(null);
@@ -190,6 +195,7 @@ function Exchange({ config, chain }: { config: Ready; chain: Chain }) {
           <Live
             order={focused}
             now={now}
+            market={market}
             mine={!!focused && isMine(focused)}
             onCancel={() =>
               run("Building the cancel…", "Order cancelled; the funds are back in your wallet.", () => klok!.cancel([focused!.utxo]))
@@ -213,7 +219,14 @@ function Exchange({ config, chain }: { config: Ready; chain: Chain }) {
 const refOf = (o: OpenOrder) => `${o.utxo.input.txHash}#${o.utxo.input.outputIndex}`;
 
 /** The focused order: its limit right now, and how far along its decay it is. */
-function Live(props: { order: OpenOrder | undefined; now: number; mine: boolean; onCancel: () => void }) {
+function Live(props: {
+  order: OpenOrder | undefined;
+  now: number;
+  /** The exchange price now, when it can be read. */
+  market: number | null;
+  mine: boolean;
+  onCancel: () => void;
+}) {
   if (!props.order)
     return (
       <div className="live">
@@ -223,14 +236,19 @@ function Live(props: { order: OpenOrder | undefined; now: number; mine: boolean;
   const { order: o, available } = props.order;
   const ask = isAsk(props.order);
   const p = progress(o, props.now);
+  const limit = limitNow(o, props.now);
   return (
     <div className="live">
       <p className="live-label">{props.mine ? "Your order, live" : "Live order"}</p>
       <p className="live-what">
         {ask ? "Selling" : "Buying ADA with"} {amount(available)} {ask ? "ADA" : "tUSD"}
       </p>
-      <p className="live-price num">{fmt(limitNow(o, props.now))}</p>
-      <p className="live-label">tUSD per ADA right now</p>
+      <p className="live-price num">{fmt(limit)}</p>
+      <p className="live-label">
+        tUSD per ADA right now
+        {props.market &&
+          `, ${pct(limit / props.market - 1)} ${limit >= props.market ? "above" : "below"} the exchange price of ${fmt(props.market)}`}
+      </p>
       <div className="meter" aria-hidden="true">
         <div style={{ width: `${(p * 100).toFixed(1)}%` }} />
       </div>
@@ -238,7 +256,7 @@ function Live(props: { order: OpenOrder | undefined; now: number; mine: boolean;
         <span>Started at {sig(startPrice(o))}</span>
         <span>
           {p >= 1
-            ? `At ${sig(endPrice(o))}. Expires in ${untilText(Number(o.expiry) - props.now)}`
+            ? `At ${sig(endPrice(o))}. ${Number(o.expiry) > props.now ? `Expires in ${untilText(Number(o.expiry) - props.now)}` : "Expired"}`
             : `${ask ? "Lowest" : "Highest"} ${sig(endPrice(o))} in ${untilText(Number(o.decayEnd) - props.now)}`}
         </span>
       </div>
@@ -294,6 +312,18 @@ function Book(props: {
 }
 
 function Feed({ feed }: { feed: Settlement[] | null }) {
+  // The exchange price in each settlement's minute, to show what the owners gave up against it.
+  const [market, setMarket] = useState<Record<string, number>>({});
+  useEffect(() => {
+    let live = true;
+    for (const s of feed ?? [])
+      marketAt(s.time).then((p) => {
+        if (live && p !== null) setMarket((m) => (m[s.txHash] === p ? m : { ...m, [s.txHash]: p }));
+      });
+    return () => {
+      live = false;
+    };
+  }, [feed]);
   return (
     <div className="feed">
       <h2>Settled batches</h2>
@@ -310,11 +340,17 @@ function Feed({ feed }: { feed: Settlement[] | null }) {
               <time>{new Date(s.time).toLocaleTimeString()}</time>
             </div>
             <ul className="improvements">
-              {s.orders.map((o) => (
-                <li key={`${o.ref.txHash}#${o.ref.outputIndex}`}>
-                  {o.order.sell.policy === "" ? "Sold ADA" : "Bought ADA"}: {fmt(Number(o.improvement) / 1e6)} better than its worst price
-                </li>
-              ))}
+              {s.orders.map((o) => {
+                const got = ownerPrice(o.order, Number(s.price) / 1e6);
+                const vsMarket = market[s.txHash] ? betterBy(o.order, got, market[s.txHash]!) : null;
+                return (
+                  <li key={`${o.ref.txHash}#${o.ref.outputIndex}`}>
+                    {o.order.sell.policy === "" ? "Sold ADA" : "Bought ADA"} at {fmt(got)}:{" "}
+                    {pct(betterBy(o.order, got, endPrice(o.order)))} better than its worst price
+                    {vsMarket !== null && `, ${pct(vsMarket)} ${vsMarket < 0 ? "worse" : "better"} than the exchange price`}
+                  </li>
+                );
+              })}
             </ul>
           </li>
         ))}
@@ -505,7 +541,7 @@ function OrderForm(props: {
       <button type="submit" className="primary" disabled={!!problem || !props.wallet}>
         {props.wallet ? (draft.length > 1 ? `Place ${draft.length} orders` : "Place order") : "Connect a wallet to place orders"}
       </button>
-      <p className="hint">Prices are tUSD per ADA. Solvers may take up to 0.30% in fees; you always get at least your limit.</p>
+      <p className="hint">Prices are tUSD per ADA. Your limit already includes every fee.</p>
     </form>
   );
 }

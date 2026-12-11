@@ -24,6 +24,24 @@ export function progress(o: OrderDatum, now: number): number {
 
 export const isAsk = (o: OpenOrder) => sellsAda(o.order);
 
+/**
+ * What the owner got (or paid) per ADA when a batch cleared at `p`: the
+ * clearing price after the order's fee cap, as the validator's payout bound
+ * computes it. A seller of ADA receives a little less than `p`, a buyer pays
+ * a little more.
+ */
+export function ownerPrice(o: OrderDatum, p: number): number {
+  const kept = 1 - Number(o.maxFeeBps) / 10_000;
+  return sellsAda(o) ? p * kept : p / kept;
+}
+
+/** How much better for the owner `p` is than `other`, as a fraction: a seller wants more, a buyer less. */
+export const betterBy = (o: OrderDatum, p: number, other: number) =>
+  sellsAda(o) ? p / other - 1 : 1 - p / other;
+
+/** A fraction as an unsigned percentage, such as "0.6%". */
+export const pct = (x: number) => `${(Math.abs(x) * 100).toFixed(1)}%`;
+
 export const fmt = (x: number, digits = 4) =>
   x.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits });
 

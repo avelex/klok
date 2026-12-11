@@ -2,6 +2,8 @@
 
 A web app for klok on Cardano preprod: place an order (or a series of orders) and see what it pays out, watch its limit move on the live order card, see every open order with its live limit, cancel your own orders, follow the settlements solvers make, and mint test stablecoin.
 
+Next to a live limit and to every settled order the app shows the Binance ADA/USDT price, the reference the solver trades against, so you can see what an order gave up against the market. Where Binance cannot be reached the app leaves that out.
+
 There is no button to fill someone else's order. Orders are filled by solvers (`just solver`), at one clearing price per settlement.
 
 ## Prerequisites
