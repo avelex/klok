@@ -50,3 +50,7 @@ withdrawal.plutus({ amount: 0n, script, redeemer: { data: batchRedeemer } }),
 ## Script execution budget of a settlement
 
 The settlement benchmark (`spec/klok.md` §10) runs out of memory at 24 orders well before the 16 KiB size limit (5.4 KiB at 23 orders). Memory grows faster than linearly because every order scans the outputs and every settle-spend looks up its own input. MeshJS reports the overrun clearly at build time (`the scripts need 17483997 memory and 8197592833 steps, more than the 16500000 …`), which made the limit cheap to find.
+
+## Provider errors hidden in Node
+
+`@meshsdk/provider`'s `parseHttpError` checks `error.request instanceof XMLHttpRequest`. In Node there is no `XMLHttpRequest`, so a request that got no response (wrong host, DNS failure, refused connection) surfaces as `ReferenceError: XMLHttpRequest is not defined` instead of the network error. With a stub class defined the original error comes through. A Blockfrost project id without its network prefix (`preprod…`) fails this way, because the provider derives the host from the prefix.
