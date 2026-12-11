@@ -1,0 +1,40 @@
+# Developer-experience notes
+
+Friction and findings recorded while building klok with the `cardano-init` scaffold (Aiken v1.1.24, MeshJS 2.0.1, Yaci DevKit, contracts-library v0.1.0).
+
+## Finding orders by script payment credential
+
+Orders are meant to sit at the klok script's payment credential, optionally with the owner's stake credential, so ADA in an order can stay delegated. A solver then needs to list every UTxO whose payment credential is the script, whatever the stake part.
+
+Spike result on a local Yaci DevKit devnet (Yaci Store indexer), two orders locked at `script payment + owner stake key`:
+
+| Query to `GET /api/v1/addresses/{q}/utxos` | UTxOs returned |
+|---|---|
+| full base address (script + stake key) | 2 |
+| bare script address (no stake part) | 0 |
+| script hash in hex | 0 |
+| `script1…` (CIP-5 bech32 of the script hash) | 0 |
+
+Yaci Store answers by full address and by `addr_vkh` (key payment credential), but not by script payment credential. Demeter's Blockfrost-compatible API was not tested, because one indexer without the query is enough to rule it out for the MVP.
+
+Decision: orders use the bare script address (no stake part). The validator still checks that a remainder goes back to the order's full address, so an order created at a staked address by another tool keeps its stake part; it just is not discovered by the reference solver.
+
+## Settlement transaction shape with MeshJS 2.0.1
+
+A transaction that spends several script inputs and runs the same script as a zero withdrawal builds and submits on Yaci with the parts API of `TxBuilder`, with no manual redeemer or budget work:
+
+```ts
+const script = { code: compiledCode, version: "V3" as const };
+
+// once: register the script's stake credential (the publish handler runs)
+certificate.stakeRegistration({
+  stake: { type: "SCRIPT", value: scriptHash },
+  witness: { plutus: script, redeemer: { data: mConStr0([]) } },
+});
+
+// settlement: N script inputs plus the withdraw-zero
+...orders.map((utxo) => spend.plutus({ utxo, script, redeemer: { data: settleRedeemer } })),
+withdrawal.plutus({ amount: 0n, script, redeemer: { data: batchRedeemer } }),
+```
+
+`builder.scriptAddress(script, { type: "KEY", value: stakeKeyHash })` gives a script address with a stake part. Redeemer data may also be a function of the final transaction (`(tx) => …`, with `tx.input(ref)` and `tx.output(label)`), which gives output indices without a second build if the validator ever needs them.
