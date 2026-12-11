@@ -40,7 +40,7 @@ Handlers:
 |---|---|---|
 | `spend` | `Cancel` | The owner authorizes (R1). |
 | `spend` | `Settle` | The transaction withdraws from the klok stake credential (R2). |
-| `withdraw` | `Clearing` | The batch rules R10–R27 hold for every klok input. |
+| `withdraw` | `Clearing` | The batch rules R10–R28 hold for every klok input. |
 | `publish` | any | Only registration of the klok stake credential is accepted (R3). |
 
 ### 3.2 `test_stable`
@@ -143,7 +143,7 @@ The solver fee is whatever is left inside `max_fee_bps` after the protocol fee. 
 ### Settlement
 
 - **R10 Permissionless.** No list of solvers exists; any transaction satisfying R11–R27 is valid.
-- **R11 Settings.** Settlement reads `KlokParams` from the reference input holding exactly one Settings NFT named by the validator parameters. No such input, or a datum of the wrong shape, fails the transaction.
+- **R11 Settings.** Settlement reads `KlokParams` from the reference input that holds the Settings NFT named by the validator parameters (`contracts_library/settings/utils.get_settings_datum`). No such input, or a datum of the wrong shape, fails the transaction. Settings-shaped data at a UTxO without the NFT is never read.
 - **R12 Pause.** If `paused` is true, settlement fails.
 - **R13 Fee cap.** If `fee_bps < 0` or `fee_bps > 100` (1%), settlement fails.
 - **R14 Clearing redeemer.** `base != quote`, `price_num > 0`, `price_den > 0`.
@@ -175,7 +175,9 @@ The solver fee is whatever is left inside `max_fee_bps` after the protocol fee. 
 
 | | |
 |---|---|
-| Outputs | One output holding the `klok` script as a reference script |
+| Outputs | One output at the klok script address, with no datum, holding the `klok` script as a reference script |
+
+No handler accepts spending an output without an order datum (cancel needs one, and settlement rejects any klok input without one, R16), so the reference script stays on chain for good. Solvers skip it when listing orders.
 
 ### 7.3 Create order / series
 
@@ -215,6 +217,17 @@ Launch, propose and apply are the library's own transactions (`@contracts-librar
 - **I5** No output serves as the payout or the remainder of two orders.
 - **I6** The limit never rises over time and stays within `[price_min, price_start]`.
 
+| Invariant | Tests |
+|---|---|
+| I1 | `settle_at_limit_exactly`, `settle_just_below_limit_fails`, `prop_owed_never_below_exact` |
+| I2 | `two_sided_batch_one_price`, `two_sided_underpaid_fails` |
+| I3 | `cancel_while_paused`, `cancel_without_settings` |
+| I4 | `prop_partial_fill_conserves` |
+| I5 | `settle_one_payout_two_orders_fails`, `partial_one_remainder_two_orders_fails` |
+| I6 | `prop_limit_never_rises`, `prop_limit_within_bounds` |
+
+The off-chain math in `off-chain/src/klok.ts` mirrors §5 and is checked against the same vectors (`off-chain/src/klok.test.ts`). The devnet test `off-chain/src/klok.integration.test.ts` runs every transaction of §7 on a real ledger.
+
 ## 9. Threat model
 
 | # | Threat | On-chain defence | Test |
@@ -248,7 +261,19 @@ Launch, propose and apply are the library's own transactions (`@contracts-librar
 
 ## 10. Batch size
 
-Measured with `aiken check` traces of the settlement handler, see the benchmark section added during implementation.
+Measured on a Yaci DevKit devnet with `just -f off-chain/Justfile benchmark <sizes>` (`off-chain/src/benchmark.ts`): one-sided whole fills of orders selling 10 ADA, protocol fee 5 bps, klok script from a reference input. Size is the unsigned transaction; a key witness adds about 100 bytes. Limits: 16 384 bytes, 16.5M memory, 10B CPU steps per transaction.
+
+| Orders | Size (bytes) | Memory | CPU steps |
+|---:|---:|---:|---:|
+| 2 | 1 037 | 1 159 799 | 429 460 362 |
+| 5 | 1 657 | 2 695 442 | 1 051 975 572 |
+| 10 | 2 703 | 5 739 327 | 2 396 010 102 |
+| 15 | 3 755 | 9 451 722 | 4 162 563 262 |
+| 20 | 4 809 | 13 727 777 | 6 285 998 127 |
+| 23 (largest passing) | 5 440 | 16 487 636 | 7 683 578 583 |
+| 24 | — | 17 483 997 | 8 197 592 833 (over the memory limit) |
+
+Memory is the binding limit. It grows faster than linearly because the withdraw handler scans the outputs for every order and every settle-spend looks up its own input. The reference solver's default cap is 10 orders, which leaves room for partial fills (one more output per order) and two-sided batches. Switching output lookup to redeemer-supplied indices would raise the maximum; it is not needed at this cap.
 
 ## 11. Trust assumptions
 
