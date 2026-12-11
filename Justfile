@@ -33,6 +33,15 @@ test-integration:
     @echo '{{BOLD + CYAN}}▶ devnet · integration test · Yaci DevKit{{NORMAL}}'
     @just -f devnet/Justfile test
 
+# --- Named entry points (not aggregated; they run until stopped) ---
+# Run the reference solver against the network in .env (see off-chain/.env.example).
+solver:
+    @just -f off-chain/Justfile solver
+
+# Run the web frontend against preprod (see frontend/README.md).
+frontend:
+    @just -f frontend/Justfile dev
+
 # --- Aggregate tasks ---
 build: build-on-chain build-off-chain
     @echo '{{BOLD + GREEN}}✓ Build complete{{NORMAL}}'

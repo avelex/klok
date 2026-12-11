@@ -32,3 +32,6 @@ Thumbs.db
 /devnet/.yaci-devnet.log
 /devnet/logs/
 /devnet/yaci-cli.history
+
+# Local devnet deployment record (reset with the devnet)
+/deployments/devnet.json

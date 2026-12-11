@@ -157,7 +157,7 @@ async function deploy(args: string[]): Promise<void> {
   const address = await wallet.getChangeAddress();
   if (await topupOnDevnet(provider, address, "100000")) console.log("Funded the wallet from the devnet faucet.");
   const network = await resolveNetwork(env, provider);
-  const treasury = args[1] ?? address;
+  const treasury = args[1] || address;
 
   const launch = await launchSettings({
     provider,
@@ -324,7 +324,7 @@ async function solver(): Promise<void> {
   const { klok, settings, provider, wallet } = await connect();
   const address = await wallet.getChangeAddress();
   const marginBps = BigInt(env("SOLVER_MARGIN_BPS", 50));
-  const maxBatch = env("SOLVER_MAX_BATCH", 8);
+  const maxBatch = env("SOLVER_MAX_BATCH", 10);
   const name = (process.env.SOLVER_NAME ?? "solver").trim();
   console.log(`[${name}] ${address} margin ${marginBps} bps, batch cap ${maxBatch}`);
   await runSolver(
