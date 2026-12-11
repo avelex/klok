@@ -154,6 +154,11 @@ async function poll<T>(fn: () => Promise<T>, ok: (v: T) => boolean, tries = 90):
     });
     await submit(settled);
     expect(await klokSolver.listOrders()).toHaveLength(0);
+    // The settlement feed reads it back with its clearing price.
+    const [feed] = await klokSolver.recentSettlements(3);
+    expect(feed?.txHash).toBe(settled.txHash);
+    expect(feed?.orders).toHaveLength(2);
+    expect(feed?.price).toBe((plan!.clearing.priceNum * PRICE_SCALE) / plan!.clearing.priceDen);
     // The ADA seller was paid at least its limit in tUSD.
     const adaFill = plan!.fills.find((f) => f.order.sell.policy === "")!;
     const payout = settled.outputs.find((o) => o.address === owner.address && (o.value[unitOf(stable)] ?? 0n) > 0n)!;

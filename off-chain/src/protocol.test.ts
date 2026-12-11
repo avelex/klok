@@ -15,10 +15,13 @@ import {
 import {
   deriveDeployment,
   humanOrder,
+  improvement,
   Klok,
   type OrderRequest,
   orderValue,
+  parseSettlementMessage,
   seriesRequests,
+  settlementMessage,
   settlementOutputs,
 } from "./protocol.js";
 
@@ -130,6 +133,24 @@ const request: OrderRequest = {
   maxFeeBps: 30n,
   minFill: 1_000_000n,
 };
+
+describe("settlement feed", () => {
+  it("round-trips the clearing price through the CIP-20 message", () => {
+    expect(parseSettlementMessage(settlementMessage(atOne))).toEqual([1n, 1n]);
+    expect(parseSettlementMessage(["something else"])).toBeNull();
+  });
+
+  it("an order with minimum 0.90 settled at 0.995 improved by 0.095", () => {
+    const o = order({ priceMin: 900_000n, priceDenom: 1_000_000n });
+    expect(improvement(o, 995_000n, ADA)).toBe(95_000n);
+  });
+
+  it("a tUSD seller improves when the price is below its maximum", () => {
+    // Worst price 1/0.952380 = 1.050000 tUSD/ADA; settled at 1.00.
+    const o = order({ sell: USD, buy: ADA, priceMin: 952_381n, priceDenom: 1_000_000n });
+    expect(improvement(o, 1_000_000n, ADA)).toBe(49_999n);
+  });
+});
 
 describe("series", () => {
   it("splits 500 000 ADA into ten parts with staggered windows", () => {

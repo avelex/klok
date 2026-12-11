@@ -1,0 +1,145 @@
+/* klok: the hall of a flower auction. Enamel navy for the clock, cool white
+   for the hall, one red light that runs round the dial. */
+:root {
+  --ink: #16203a;
+  --hall: #f3f5f8;
+  --paper: #ffffff;
+  --bulb: #e23b2e;
+  --brass: #b8922a;
+  --steel: #8a94a6;
+  --fill: #2e8b57;
+  --line: #d9dee7;
+  font-family: "Archivo", system-ui, sans-serif;
+  font-variation-settings: "wdth" 100;
+  color: var(--ink);
+  background: var(--hall);
+  line-height: 1.45;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+button, input { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--brass); outline-offset: 2px; }
+.num { font-variant-numeric: tabular-nums; }
+code { font-size: 0.9em; }
+
+.page { max-width: 1180px; margin: 0 auto; padding: 24px 24px 48px; }
+
+.top { display: grid; grid-template-columns: auto 1fr auto; align-items: baseline; gap: 8px 24px; }
+.wordmark {
+  margin: 0;
+  font-size: 2.6rem;
+  font-weight: 800;
+  font-variation-settings: "wdth" 125;
+  letter-spacing: -0.02em;
+}
+.tagline { margin: 0; color: #4a5572; max-width: 46ch; }
+.top-actions { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+.network { color: #4a5572; }
+.paused { color: var(--bulb); font-weight: 600; }
+.wallet { font-variant-numeric: tabular-nums; }
+
+button {
+  border: 1.5px solid var(--ink);
+  background: var(--ink);
+  color: var(--paper);
+  border-radius: 999px;
+  padding: 8px 16px;
+  cursor: pointer;
+}
+button.quiet { background: transparent; color: var(--ink); }
+button.quiet:hover { background: #e6eaf1; }
+button:disabled { opacity: 0.45; cursor: not-allowed; }
+button.primary { width: 100%; padding: 12px; font-weight: 700; }
+
+.picker { position: relative; }
+.picker-menu {
+  position: absolute; right: 0; top: calc(100% + 6px); z-index: 2;
+  background: var(--paper); border: 1px solid var(--line); border-radius: 12px;
+  padding: 8px; display: grid; gap: 6px; min-width: 220px;
+}
+.picker-menu button { display: flex; gap: 8px; align-items: center; border-radius: 8px; }
+
+.status { margin: 16px 0 0; padding: 10px 14px; border-radius: 10px; background: var(--paper); border-left: 4px solid var(--steel); }
+.status-done { border-left-color: var(--fill); }
+.status-error, .form-problem { border-left-color: var(--bulb); color: #9c1f16; }
+
+/* The stage: the clock on enamel, the order form beside it. */
+.stage { display: grid; grid-template-columns: minmax(300px, 420px) 1fr; gap: 24px; margin-top: 24px; }
+.clock {
+  background: var(--ink); color: var(--paper); border-radius: 24px; padding: 24px;
+  display: grid; place-items: center;
+}
+.dial { margin: 0; width: 100%; max-width: 360px; text-align: center; }
+.dial-caption { font-weight: 600; margin-bottom: 8px; }
+.dial svg { width: 100%; height: auto; display: block; }
+.dial-rim { fill: none; stroke: var(--brass); stroke-width: 3; }
+.dial-face { fill: #1d2a4b; }
+.bulb-ahead { fill: #2c3a5f; }
+.bulb-past { fill: #7a2c2b; }
+.bulb-now { fill: var(--bulb); filter: drop-shadow(0 0 6px var(--bulb)); }
+.dial-price {
+  fill: var(--paper); text-anchor: middle; font-size: 46px; font-weight: 800;
+  font-variation-settings: "wdth" 115; font-variant-numeric: tabular-nums;
+}
+.dial-unit, .dial-range { fill: #b7c0d4; text-anchor: middle; font-size: 14px; }
+.dial-foot { margin: 8px 0 0; color: #b7c0d4; }
+.dial-empty { color: #b7c0d4; }
+
+.order-form { background: var(--paper); border-radius: 16px; padding: 20px 24px; display: grid; gap: 14px; align-content: start; }
+.order-form h2, .side h2, .mine h2, .feed h2 { margin: 0; font-size: 1.25rem; }
+.sides { display: flex; gap: 8px; }
+.sides button { background: transparent; color: var(--ink); }
+.sides button[aria-checked="true"] { background: var(--ink); color: var(--paper); }
+.fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px 14px; }
+label { display: grid; gap: 4px; font-size: 0.9rem; color: #4a5572; }
+input {
+  border: 1.5px solid var(--line); border-radius: 8px; padding: 8px 10px; background: var(--hall);
+  font-variant-numeric: tabular-nums; color: var(--ink); font-size: 1rem;
+}
+.hint, .empty { margin: 0; color: #5d6884; font-size: 0.92rem; }
+.form-problem { margin: 0; }
+
+.curve { width: 100%; height: auto; background: var(--hall); border-radius: 10px; }
+.curve-line { fill: none; stroke: var(--bulb); stroke-width: 2.5; stroke-linejoin: round; }
+.curve-grid { stroke: var(--line); }
+.curve-now { stroke: var(--ink); stroke-dasharray: 3 4; }
+.curve-label { fill: #5d6884; font-size: 12px; }
+
+/* The book: asks and bids side by side. */
+.book { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 32px; }
+.side { display: grid; gap: 8px; align-content: start; }
+.rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.row {
+  display: grid; grid-template-columns: 1fr auto auto; gap: 12px; align-items: center;
+  background: var(--paper); border-radius: 10px; padding: 10px 14px;
+}
+.book-row {
+  width: 100%; grid-template-columns: 5.5rem 5rem 1fr 4.5rem; text-align: left;
+  border: 1.5px solid transparent; color: var(--ink); border-radius: 10px;
+}
+.book-row:hover { border-color: var(--line); background: var(--paper); }
+.book-row.focused { border-color: var(--bulb); }
+.limit { font-weight: 700; }
+.track { height: 6px; background: #e6eaf1; border-radius: 3px; overflow: hidden; }
+.fill { display: block; height: 100%; background: var(--bulb); }
+.when { color: #5d6884; text-align: right; font-size: 0.9rem; }
+
+.lower { display: grid; grid-template-columns: 1fr 1.3fr; gap: 24px; margin-top: 32px; }
+.mine, .feed { display: grid; gap: 10px; align-content: start; }
+.settlement { background: var(--paper); border-radius: 10px; padding: 12px 14px; }
+.settlement-head { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: baseline; }
+.settlement time { color: #5d6884; font-size: 0.9rem; }
+.big { font-size: 1.4rem; font-weight: 800; font-variation-settings: "wdth" 115; }
+.improvements { margin: 6px 0 0; padding-left: 18px; color: var(--fill); font-size: 0.92rem; }
+
+.foot { margin-top: 40px; color: #5d6884; font-size: 0.9rem; }
+.setup { max-width: 640px; margin: 80px auto; padding: 0 24px; }
+
+@media (max-width: 860px) {
+  .top { grid-template-columns: 1fr; }
+  .top-actions { justify-content: flex-start; }
+  .stage, .book, .lower { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bulb-now { filter: none; }
+}

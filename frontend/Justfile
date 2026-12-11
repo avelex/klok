@@ -1,0 +1,27 @@
+# Frontend component (Vite + React + MeshJS): place, watch and cancel klok
+# orders. Part of klok.
+#
+# It imports the built off-chain package (klok-off-chain, a file: dependency)
+# and reads the deployment record in ../deployments/. Configuration: .env
+# (see .env.example and README.md).
+
+_install:
+    @if [ ! -d node_modules ] || [ package.json -nt node_modules ]; then npm install --no-fund --no-audit --loglevel=error; fi
+
+# The off-chain package must be built (its dist/) before the frontend.
+_off-chain:
+    @[ -f ../off-chain/dist/index.js ] || just -f ../off-chain/Justfile build
+
+build: _install _off-chain
+    @npm run --silent build
+
+test: _install _off-chain
+    @npm run --silent test
+
+# Serve the app at http://localhost:5173 against preprod (or a local devnet
+# when ../.env has INDEXER_URL).
+dev: _install _off-chain
+    npm run --silent dev -- --open
+
+clean:
+    @rm -rf node_modules dist

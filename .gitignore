@@ -38,3 +38,6 @@ Thumbs.db
 
 # Per-wallet secrets (solver and demo mnemonics)
 .env.*.local
+
+# Browser automation output
+/.playwright-mcp/

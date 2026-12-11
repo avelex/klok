@@ -3,9 +3,11 @@ import {
   applyParamsToScript,
   type BuiltTx,
   certificate,
+  customNetwork,
   type Data,
   deserializeAddress,
   guard,
+  message,
   mConStr0,
   mint,
   type NetworkInput,
@@ -89,6 +91,33 @@ export type KlokDeployment = {
   stablecoin: Asset;
   treasury: string;
 };
+
+/**
+ * A local devnet as a Mesh network: it restarts with a new genesis, so its
+ * slot clock is read from the chain: slot length and epoch length from the
+ * indexer's `/genesis` when it serves one (else 1 s slots), and the start from
+ * the latest block's time and slot.
+ */
+export async function devnetFromChain(fetcher: KlokProvider): Promise<NetworkInput> {
+  let slotLengthMs = 1000;
+  let epochLength = 432000;
+  let magic: number | undefined;
+  try {
+    const genesis = await fetcher.get("genesis");
+    if (Number(genesis?.slot_length) > 0) slotLengthMs = Number(genesis.slot_length) * 1000;
+    if (Number(genesis?.epoch_length) > 0) epochLength = Number(genesis.epoch_length);
+    if (Number.isSafeInteger(genesis?.network_magic)) magic = genesis.network_magic;
+  } catch {
+    // No genesis endpoint (Yaci Store): keep the devnet default of 1 s slots.
+  }
+  const block = await fetcher.get("blocks/latest");
+  const slot = Number(block?.slot);
+  const time = Number(block?.time);
+  if (!Number.isFinite(slot) || !Number.isFinite(time)) {
+    throw new Error("The devnet returned no latest block to derive its slot timing");
+  }
+  return customNetwork({ name: "devnet", magic, systemStart: time * 1000 - slot * slotLengthMs, slotLengthMs, epochLength });
+}
 
 /** The klok script bound to a Settings instance. */
 export function klokScriptFor(settings: SettingsRef): PlutusScript {
@@ -384,6 +413,49 @@ export class Klok {
   }
 
   /**
+   * The latest settlements at the order address, newest first, read through
+   * the provider's Blockfrost-style API. Each settlement names its clearing
+   * price in a CIP-20 message; the orders come from the inputs' datums.
+   */
+  async recentSettlements(count = 10): Promise<Settlement[]> {
+    const { orderAddress } = this.deployment;
+    const txs: { tx_hash: string; block_time: number }[] = await this.provider.get(
+      `addresses/${orderAddress}/transactions?order=desc&count=${count * 3}`,
+    );
+    const found: Settlement[] = [];
+    for (const { tx_hash, block_time } of txs) {
+      if (found.length >= count) break;
+      const meta: { label: string; json_metadata: { msg?: unknown } }[] = await this.provider
+        .get(`txs/${tx_hash}/metadata`)
+        .catch(() => []);
+      const price = parseSettlementMessage(meta.find((m) => m.label === "674")?.json_metadata?.msg);
+      if (price === null) continue;
+      const utxos: {
+        inputs: { address: string; tx_hash: string; output_index: number; inline_datum: string | null; collateral?: boolean; reference?: boolean }[];
+      } = await this.provider.get(`txs/${tx_hash}/utxos`);
+      const scaled = (price[0] * SCALE) / price[1];
+      const orders: SettledOrder[] = [];
+      let solver = "";
+      for (const input of utxos.inputs) {
+        if (input.collateral || input.reference) continue;
+        if (input.address !== orderAddress) {
+          solver ||= input.address;
+          continue;
+        }
+        const order = decodeOrder(input.inline_datum ?? undefined, this.networkId);
+        if (order === null) continue;
+        orders.push({
+          ref: { txHash: input.tx_hash, outputIndex: input.output_index },
+          order,
+          improvement: improvement(order, scaled, { policy: "", name: "" }),
+        });
+      }
+      found.push({ txHash: tx_hash, time: block_time * 1000, price: scaled, solver, orders });
+    }
+    return found;
+  }
+
+  /**
    * Settle `fills` at one clearing price, valid in `[validFrom, validUntil]`
    * (POSIX ms). Limits are checked on chain at the slot `validFrom` rounds up
    * to, so a limit computed at `validFrom` is never too low.
@@ -406,6 +478,8 @@ export class Klok {
       withdrawal.plutus({ amount: 0n, script, redeemer: { data: clearingData(input.clearing) } }),
       referenceInput({ utxo: await this.settingsUtxo(), label: "settings" }),
       validity({ from: input.validFrom, until: input.validUntil }),
+      // CIP-20 message so explorers and the settlement feed show the price.
+      message({ text: settlementMessage(input.clearing) }),
       ...outs.map((o, i) =>
         output({
           address: o.address,
@@ -417,6 +491,48 @@ export class Klok {
     ];
     return this.build(parts);
   }
+}
+
+/** The CIP-20 lines a settlement carries: its clearing price as an exact fraction. */
+export const settlementMessage = (c: Clearing): string[] => [
+  "klok settlement",
+  `price ${c.priceNum}/${c.priceDen}`,
+];
+
+/** The clearing price a settlement message states, as `[num, den]`, or null. */
+export function parseSettlementMessage(lines: unknown): [bigint, bigint] | null {
+  if (!Array.isArray(lines) || lines[0] !== "klok settlement") return null;
+  const match = /^price (\d+)\/(\d+)$/.exec(String(lines[1] ?? ""));
+  return match ? [BigInt(match[1]!), BigInt(match[2]!)] : null;
+}
+
+/** One settled order in the feed. */
+export type SettledOrder = {
+  ref: OutRef;
+  order: OrderDatum;
+  /** Clearing price minus the order's worst price, in quote per base, scaled by 10^6. */
+  improvement: bigint;
+};
+
+/** A settlement read back from the chain. */
+export type Settlement = {
+  txHash: string;
+  time: number;
+  /** Clearing price in quote per base, scaled by 10^6. */
+  price: bigint;
+  solver: string;
+  orders: SettledOrder[];
+};
+
+/**
+ * How far the clearing price beat an order's worst acceptable price, both in
+ * quote per base scaled by 10^6: above the minimum for a base seller, below
+ * the maximum for a quote seller.
+ */
+export function improvement(order: OrderDatum, price: bigint, base: Asset): bigint {
+  return order.sell.policy === base.policy && order.sell.name === base.name
+    ? price - (order.priceMin * SCALE) / order.priceDenom
+    : (SCALE * order.priceDenom) / order.priceMin - price;
 }
 
 /** The value an order holds: the amount for sale plus the deposit. */
