@@ -1,4 +1,4 @@
-import { fmt } from "./price";
+import { fmt, sig } from "./price";
 
 // The auction clock. As on the flower-auction clocks Dutch auctions are named
 // after, a light runs round the dial while the price falls; here one lap is
@@ -46,7 +46,7 @@ export function Dial({ caption, price, from, to, progress, footnote }: DialProps
           tUSD per ADA
         </text>
         <text x="160" y="226" className="dial-range">
-          {fmt(from, 2)} to {fmt(to, 2)}
+          {sig(from)} to {sig(to)}
         </text>
       </svg>
       <p className="dial-foot">{footnote}</p>

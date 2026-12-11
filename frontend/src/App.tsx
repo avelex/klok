@@ -204,6 +204,7 @@ function Exchange({ config, chain }: { config: Ready; chain: Chain }) {
           now={now}
           wallet={wallet}
           stableUnit={deployment.stablecoin}
+          reference={feed?.[0] ? Number(feed[0].price) / 1e6 : null}
           onDraft={setDraft}
           onPlace={(requests) =>
             run(
@@ -370,6 +371,8 @@ function OrderForm(props: {
   now: number;
   wallet: Wallet | null;
   stableUnit: { policy: string; name: string };
+  /** The last clearing price, to start the form near the market. */
+  reference: number | null;
   onDraft: (parts: Part[]) => void;
   onPlace: (requests: OrderRequest[]) => void;
 }) {
@@ -377,10 +380,24 @@ function OrderForm(props: {
   const [size, setSize] = useState("100");
   const [start, setStart] = useState("1.05");
   const [end, setEnd] = useState("0.90");
-  const [decay, setDecay] = useState("10");
+  const [decay, setDecay] = useState("5");
   const [expiry, setExpiry] = useState("60");
   const [parts, setParts] = useState("1");
   const [stagger, setStagger] = useState("5");
+
+  // Start near the last clearing price, once, and when the side changes.
+  const [anchored, setAnchored] = useState(false);
+  const around = (side: "sell-ada" | "sell-usd", ref: number) => {
+    const p = (x: number) => String(Number(x.toPrecision(3)));
+    if (side === "sell-ada") { setStart(p(ref * 1.03)); setEnd(p(ref * 0.97)); }
+    else { setStart(p(ref * 0.97)); setEnd(p(ref * 1.03)); }
+  };
+  useEffect(() => {
+    if (!anchored && props.reference) {
+      around(side, props.reference);
+      setAnchored(true);
+    }
+  }, [props.reference]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const minute = 60_000;
   const draft = useMemo(() => {
@@ -434,10 +451,10 @@ function OrderForm(props: {
     >
       <h2>Place an order</h2>
       <div className="sides" role="radiogroup" aria-label="Side">
-        <button type="button" role="radio" aria-checked={side === "sell-ada"} onClick={() => { setSide("sell-ada"); setStart("1.05"); setEnd("0.90"); }}>
+        <button type="button" role="radio" aria-checked={side === "sell-ada"} onClick={() => { setSide("sell-ada"); if (props.reference) around("sell-ada", props.reference); else { setStart("1.05"); setEnd("0.90"); } }}>
           Sell ADA
         </button>
-        <button type="button" role="radio" aria-checked={side === "sell-usd"} onClick={() => { setSide("sell-usd"); setStart("0.90"); setEnd("1.05"); }}>
+        <button type="button" role="radio" aria-checked={side === "sell-usd"} onClick={() => { setSide("sell-usd"); if (props.reference) around("sell-usd", props.reference); else { setStart("0.90"); setEnd("1.05"); } }}>
           Buy ADA
         </button>
       </div>

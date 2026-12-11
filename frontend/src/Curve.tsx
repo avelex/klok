@@ -1,4 +1,4 @@
-import { fmt } from "./price";
+import { sig } from "./price";
 
 // The limit over time for each part of a draft order: flat at the start
 // price, a straight fall to the end price across the decay window, flat
@@ -29,10 +29,10 @@ export function Curve({ parts, now }: { parts: Part[]; now: number }) {
       <line x1={PAD.l} x2={W - PAD.r} y1={y(hi)} y2={y(hi)} className="curve-grid" />
       <line x1={PAD.l} x2={W - PAD.r} y1={y(lo)} y2={y(lo)} className="curve-grid" />
       <text x={PAD.l - 8} y={y(hi) + 4} className="curve-label" textAnchor="end">
-        {fmt(hi, 2)}
+        {sig(hi)}
       </text>
       <text x={PAD.l - 8} y={y(lo) + 4} className="curve-label" textAnchor="end">
-        {fmt(lo, 2)}
+        {sig(lo)}
       </text>
       <text x={PAD.l} y={H - 8} className="curve-label">
         now

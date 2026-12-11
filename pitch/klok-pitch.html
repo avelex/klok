@@ -34,7 +34,7 @@
   .note { font-size: 16px; color: var(--steel); }
   .dark .note { color: #b7c0d4; }
   .accent { color: var(--bulb); }
-  .shot { width: 560px; border-radius: 14px; border: 1px solid var(--line); }
+  .shot { width: 560px; height: 520px; object-fit: cover; object-position: top; border-radius: 14px; border: 1px solid var(--line); }
   .sources li { font-size: 14px; line-height: 1.35; }
   .sources { columns: 2; column-gap: 40px; display: block; }
   .sources li { break-inside: avoid; margin-bottom: 6px; }
@@ -221,7 +221,7 @@
 <section class="slide">
   <h2>Go to market, with a stop rule</h2>
   <table>
-    <tr><th>When</th><th>Step</th><th>Judged by</th></tr>
+    <tr><th>When</th><th>Step</th><th>Measured by</th></tr>
     <tr><td>By 15 Jan 2027</td><td>Ten conversations: Amaru, the liquidity budget committee, Intersect, Sundae Labs, stablecoin issuers, aggregators, lending protocols</td><td>Three confirmed pains, two pilot customers, one outside solver</td></tr>
     <tr><td>Q1 2027</td><td>Mainnet at zero fee with a size cap and pause; payout to a script address with a datum, so treasury contracts can receive</td><td>First large order on mainnet</td></tr>
     <tr><td>Q2 2027</td><td>Sponsored audit, then the fee; first turnkey order; one aggregator route</td><td>First revenue and a public execution report</td></tr>

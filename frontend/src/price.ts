@@ -27,6 +27,9 @@ export const isAsk = (o: OpenOrder) => sellsAda(o.order);
 export const fmt = (x: number, digits = 4) =>
   x.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits });
 
+/** Three significant digits, for axis labels and ranges. */
+export const sig = (x: number) => Number(x.toPrecision(3)).toString();
+
 export const units = (q: bigint) => Number(q) / 1e6;
 
 export const amount = (q: bigint) =>
