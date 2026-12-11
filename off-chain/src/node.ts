@@ -1,4 +1,5 @@
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
 
 import { config as loadDotenv } from "dotenv";
 import {
@@ -9,14 +10,14 @@ import {
   YaciProvider,
 } from "@meshsdk/core";
 
-import { GiftCardContract } from "./contract.js";
-import { chainTime, ProtocolSettings, type SettingsDeployment } from "./settings.js";
+import { Klok, type KlokDeployment } from "./protocol.js";
+import { chainTime, ProtocolSettings } from "./settings.js";
 
-// Node-only helpers: reading configuration from the environment, persisting the
-// Settings deployment, and wiring up a provider + wallet. Importing this in a
-// browser bundle would pull in `node:fs` (via dotenv); frontends import the
-// package root ("." → ./contract + ./settings), which already carries the
-// bundled blueprint, and build their own BrowserWallet.
+// Node-only helpers: reading configuration from the environment, reading and
+// writing deployment records, and wiring up a provider + wallet. Importing this
+// in a browser bundle would pull in `node:fs` (via dotenv); frontends import
+// the package root, which already carries the bundled blueprint, and build
+// their own wallet.
 
 const NETWORK_IDS = { preview: 0, preprod: 0, mainnet: 1 } as const;
 export type Network = keyof typeof NETWORK_IDS;
@@ -40,7 +41,7 @@ export type ProviderConfig =
   | { kind: "yaci"; url: string; adminUrl?: string }
   | { kind: "blockfrost"; url: string };
 
-export type GiftCardEnv = {
+export type KlokEnv = {
   network: Network;
   networkId: 0 | 1;
   provider: ProviderConfig;
@@ -48,7 +49,7 @@ export type GiftCardEnv = {
 };
 
 export type EnvResult =
-  | { ok: true; env: GiftCardEnv }
+  | { ok: true; env: KlokEnv }
   | { ok: false; missing: string[] };
 
 /**
@@ -126,7 +127,7 @@ export function createProvider(config: ProviderConfig): ChainProvider {
  * the latest block's time and slot.
  */
 export async function resolveNetwork(
-  env: GiftCardEnv,
+  env: KlokEnv,
   provider: ChainProvider,
 ): Promise<NetworkInput> {
   if (env.provider.kind !== "yaci") return env.network;
@@ -158,21 +159,27 @@ export async function resolveNetwork(
 }
 
 /**
- * Where the Settings deployment is persisted. It names public chain data (a
- * seed UTxO and a key hash), so committing it is safe; it is per network, and
- * a reset devnet needs a fresh `just settings-init`.
+ * The name a deployment record is filed under: "devnet" on a local devnet,
+ * else the public network's name.
  */
-export const DEPLOYMENT_FILE = "settings.json";
+export const deploymentName = (env: KlokEnv): string =>
+  env.provider.kind === "yaci" ? "devnet" : env.network;
 
-export function loadDeployment(path = DEPLOYMENT_FILE): SettingsDeployment | null {
-  if (!existsSync(path)) return null;
-  return JSON.parse(readFileSync(path, "utf-8")) as SettingsDeployment;
+/**
+ * Where a deployment record lives: `deployments/<name>.json` at the project
+ * root. It names public chain data only, so the preprod record is committed.
+ */
+export function deploymentPath(name: string, root = resolve(process.cwd(), "..")): string {
+  return resolve(root, "deployments", `${name}.json`);
 }
 
-export function saveDeployment(
-  deployment: SettingsDeployment,
-  path = DEPLOYMENT_FILE,
-): void {
+export function loadDeployment(path: string): KlokDeployment | null {
+  if (!existsSync(path)) return null;
+  return JSON.parse(readFileSync(path, "utf-8")) as KlokDeployment;
+}
+
+export function saveDeployment(deployment: KlokDeployment, path: string): void {
+  mkdirSync(dirname(path), { recursive: true });
   writeFileSync(path, `${JSON.stringify(deployment, null, 2)}\n`);
 }
 
@@ -180,7 +187,7 @@ export function saveDeployment(
  * Wire up a provider (Yaci devnet or Demeter, per the environment) and a
  * mnemonic-backed MeshWallet. The wallet is initialized and ready to use.
  */
-export async function createWalletFromEnv(env: GiftCardEnv): Promise<{
+export async function createWalletFromEnv(env: KlokEnv): Promise<{
   wallet: MeshWallet;
   provider: ChainProvider;
 }> {
@@ -200,32 +207,31 @@ export async function createWalletFromEnv(env: GiftCardEnv): Promise<{
 }
 
 /**
- * Wire up the provider, the wallet, the Settings instance in `deployment`, and
- * a GiftCardContract gated by it. Backend convenience; a frontend constructs
- * ProtocolSettings / GiftCardContract directly with its own wallet.
+ * Wire up the provider, the wallet, the Settings instance and klok for a
+ * deployment. Backend convenience; a frontend constructs `Klok` and
+ * `ProtocolSettings` directly with its own wallet.
  */
-export async function createGiftCardContractFromEnv(options: {
-  env: GiftCardEnv;
-  deployment: SettingsDeployment;
+export async function createKlokFromEnv(options: {
+  env: KlokEnv;
+  deployment: KlokDeployment;
 }): Promise<{
-  contract: GiftCardContract;
+  klok: Klok;
   settings: ProtocolSettings;
   wallet: MeshWallet;
   provider: ChainProvider;
+  network: NetworkInput;
 }> {
   const { env, deployment } = options;
   const { wallet, provider } = await createWalletFromEnv(env);
   const network = await resolveNetwork(env, provider);
-
-  const settings = new ProtocolSettings({ provider, wallet, network, deployment });
-  const contract = new GiftCardContract({
+  const settings = new ProtocolSettings({
     provider,
-    network,
     wallet,
-    settings: settings.ref,
+    network,
+    deployment: deployment.settings,
   });
-
-  return { contract, settings, wallet, provider };
+  const klok = new Klok({ provider, network, wallet, deployment });
+  return { klok, settings, wallet, provider, network };
 }
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
