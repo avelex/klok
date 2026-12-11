@@ -257,7 +257,7 @@ The off-chain math in `off-chain/src/klok.ts` mirrors §5 and is checked against
 | T23 | One remainder claimed by two identical orders | R22 | `partial_one_remainder_two_orders_fails` |
 | T24 | Missing treasury output | R27 | `fee_missing_treasury_fails` |
 | T25 | Reference script or foreign token pushed onto a remainder | R25 | `remainder_reference_script_fails`, `remainder_foreign_token_fails` |
-| T26 | Batch too large to fit, so orders are stuck | Solver cap below the measured maximum (§10) | benchmark in §10 |
+| T26 | Batch too large to fit, so orders are stuck | Solver cap below the measured maximum (§10) | `never exceeds the batch cap` in `off-chain/src/solver.test.ts`; benchmark in §10 |
 | T27 | Order built to drain a solver: its payout holds less ADA than the ledger minimum (`deposit = 0`, or a token the order does not sell), so the solver's wallet makes up the difference at an address the order's creator chose | None on chain: R5 allows `deposit = 0` and R28 allows the top-up. The reference solver skips orders that are not well formed, hold a token they do not sell, or leave under 2 ADA of their own for the payout | `orders that do not fund their own payout`, `skips malformed orders instead of failing the cycle` in `off-chain/src/solver.test.ts` |
 
 ## 10. Batch size

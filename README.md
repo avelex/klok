@@ -14,7 +14,7 @@ Built for the Cardano DevX Hackathon 2026 on the [cardano-init](https://github.c
 
 ## Why
 
-A $100 000 swap between ADA and a stablecoin loses about 8.6% across all seven ADA–stablecoin pools on chain (24% in the deepest one), while ADA trades $255 M a day on exchanges. The AlphaGrowth audit of Cardano DeFi lists a batch auction with a uniform clearing price and a shared executor standard as missing. klok brings exchange liquidity to the order: a solver needs stock in a wallet and a hedge on an exchange, not capital parked in a pool. The figures and their sources are in the pitch.
+A $100 000 swap from ADA into a stablecoin loses 15% to 25% on the best aggregator route (Minswap Aggregator quotes of 2026-12-11), while ADA trades about $250 M a day on exchanges. The AlphaGrowth audit of Cardano DeFi lists a batch auction with a uniform clearing price and a shared executor standard as missing. klok brings exchange liquidity to the order: a solver needs stock in a wallet and a hedge on an exchange, not capital parked in a pool. The figures and their sources are in the pitch.
 
 ## How it works
 

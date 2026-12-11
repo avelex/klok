@@ -8,7 +8,8 @@
   Source of pitch/klok-pitch.pdf. Render with:
   "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless \
     --no-pdf-header-footer --print-to-pdf=pitch/klok-pitch.pdf pitch/klok-pitch.html
-  Market figures were read on 2026-12-10 from the sources on the last slide.
+  Market figures were read on 2026-12-11 from the sources on the last slide. They move
+  daily: read the swap quotes, DEX volume and stablecoin supply again before a new render.
   Colours and typeface are the web app's (frontend/src/styles.css), copied by value.
   Slides 1 to 11 carry one claim each; the appendix (A1 to A4) holds the detail.
 -->
@@ -17,6 +18,7 @@
   :root { --ground:#f3f5f8; --paper:#ffffff; --ink:#16203a; --muted:#434d69; --soft:#dfe4ee; --deep:#0c1326; --accent:#ff6b57; --on-ink:#cfd6e6; --good:#2e8b57; }
   * { box-sizing: border-box; }
   body { margin: 0; font-family: "Figtree", system-ui, sans-serif; font-variant-numeric: tabular-nums; color: var(--ink); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  a { color: inherit; }
   .slide { width: 1280px; height: 720px; padding: 60px 80px; background: var(--ground); position: relative; overflow: hidden; page-break-after: always; display: flex; flex-direction: column; gap: 28px; }
   .slide.dark { background: var(--deep); color: var(--paper); }
   h1 { font-size: 104px; font-weight: 800; margin: 0; letter-spacing: -0.04em; line-height: 1; }
@@ -47,10 +49,10 @@
   .tiles.two { grid-template-columns: 1fr 1fr; }
   .tile { background: var(--paper); border-radius: 20px; padding: 20px 24px; display: grid; gap: 6px; align-content: start; }
   .tile b { font-size: 60px; font-weight: 800; letter-spacing: -0.03em; line-height: 1; white-space: nowrap; }
-  .tile b.word { font-size: 26px; letter-spacing: -0.03em; line-height: 2.3; white-space: nowrap; }
   .tile span { font-size: 21px; line-height: 1.3; color: var(--muted); }
   .tile em { font-style: normal; font-size: 22px; font-weight: 700; }
   .tiles.lg .tile { padding: 26px 24px; gap: 10px; }
+  .tiles.lg .tile b { font-size: 54px; }
   .tiles.lg .tile span { font-size: 24px; }
 
   /* Timeline: a rule with one coral dot per step. */
@@ -67,8 +69,8 @@
   td.n, th.n { text-align: right; padding-right: 0; padding-left: 14px; white-space: nowrap; }
   td:first-child { white-space: nowrap; }
   table.lg { font-size: 28px; }
-  table.lg td { padding-top: 18px; padding-bottom: 18px; }
-  .shot { width: 500px; height: 520px; object-fit: cover; object-position: top; border-radius: 20px; border: 1.5px solid var(--soft); }
+  table.lg td { padding-top: 16px; padding-bottom: 16px; }
+  .shot { width: 454px; height: 520px; object-fit: cover; object-position: top; border-radius: 20px; border: 1.5px solid var(--soft); }
 
   /* Appendix: reference density, exempt from the main-slide budget. */
   .appendix { gap: 20px; }
@@ -98,9 +100,15 @@
 
 <!-- 2 Hook -->
 <section class="slide">
-  <h2>A $100 000 swap on chain today loses</h2>
-  <div class="slab mid">8.6%</div>
-  <p class="lead" style="max-width:40ch">Routed across all seven ADA–stablecoin pools. In the deepest pool alone: 24.3%.</p>
+  <h2>Cardano's own benchmark trade loses</h2>
+  <div class="mid" style="display:flex; align-items:center; gap:48px">
+    <div class="slab" style="align-self:center">18.6%</div>
+    <div style="display:grid; gap:10px">
+      <p class="lead">Into USDCx: 15.5%</p>
+      <p class="lead">Into USDA: 25.3%</p>
+    </div>
+  </div>
+  <p class="lead" style="max-width:46ch">$100 000 of ADA into USDM on the best aggregator route. It was 4% when the liquidity budget made this trade its KPI.</p>
   <span class="page">2</span>
 </section>
 
@@ -109,18 +117,18 @@
   <h2>The liquidity exists, but off chain</h2>
   <div class="row mid" style="grid-template-columns: 1.1fr 1fr">
     <table>
-      <tr><th>Order size</th><th class="n">Deepest pool,<br/>$622 000</th><th class="n">All seven pools,<br/>$2.13 M</th></tr>
-      <tr><td>$10 000</td><td class="n">3.1%</td><td class="n">0.9%</td></tr>
-      <tr><td>$50 000</td><td class="n">13.9%</td><td class="n">4.5%</td></tr>
-      <tr><td>$100 000</td><td class="n">24.3%</td><td class="n"><span class="hl">8.6%</span></td></tr>
+      <tr><th>ADA sold for</th><th class="n">USDCx</th><th class="n">USDM</th><th class="n">USDA</th></tr>
+      <tr><td>$10 000</td><td class="n">2.1%</td><td class="n">2.8%</td><td class="n">3.2%</td></tr>
+      <tr><td>$50 000</td><td class="n">8.6%</td><td class="n">10.4%</td><td class="n">14.1%</td></tr>
+      <tr><td>$100 000</td><td class="n">15.5%</td><td class="n"><span class="hl">18.6%</span></td><td class="n">25.3%</td></tr>
     </table>
     <ul>
-      <li>Exchanges trade $255 M of ADA daily; DEXes $1.07 M (0.4%).</li>
-      <li>The 38.4 M ADA liquidity budget still leaves 3.6%.</li>
-      <li>AlphaGrowth audit: market structure 27.5 of 100, batch auctions missing.</li>
+      <li>Exchanges trade about $250 M of ADA a day; DEXes under 1%.</li>
+      <li>DeFi TVL fell from $200 M to $38 M in a year.</li>
+      <li>AlphaGrowth audit: no batch auction, no shared executor standard.</li>
     </ul>
   </div>
-  <p class="note foot">Price impact D/(TVL/2+D), reserves of 2026-12-10, before pool fees.</p>
+  <p class="note foot">Minswap Aggregator quotes for one swap, price impact with pool fees, 2026-12-11.</p>
   <span class="page">3</span>
 </section>
 
@@ -128,12 +136,12 @@
 <section class="slide">
   <h2>The treasury is moving into stablecoins</h2>
   <div class="tiles lg" style="margin-top: auto">
-    <div class="tile"><b>$31 M</b><span>of treasury budgets converted through Intersect in 2026</span></div>
-    <div class="tile"><b>$55.6 M</b><span>in stablecoins on Cardano, up from $31.3 M in June</span></div>
-    <div class="tile"><b>120 M ADA</b><span>to PRIME in August 2026, to fund the audit's gaps</span></div>
+    <div class="tile"><b>$31 M</b><span>in stablecoins for treasury budgets, administered by Intersect in 2026</span></div>
+    <div class="tile"><b>$55.7 M</b><span>in stablecoins on Cardano, up 40% in a year</span></div>
+    <div class="tile"><b>120 M ADA</b><span>approved for PRIME in August 2026; its own audit names the gaps</span></div>
   </div>
   <ul style="margin-bottom: auto">
-    <li>USDCx mints 1:1 from USDC, so solvers stock it from an exchange.</li>
+    <li>USDCx mints 1:1 from USDC, so solvers restock from an exchange.</li>
     <li>Elsewhere solvers already serve treasuries: ENS DAO sold 10 000 ETH.</li>
   </ul>
   <span class="page">4</span>
@@ -145,36 +153,39 @@
   <div class="row mid" style="grid-template-columns: 520px 1fr; align-items: center">
     <svg viewBox="0 0 520 300" width="520" height="300" aria-hidden="true">
       <line x1="44" y1="40" x2="500" y2="40" stroke="#2a3554"/><line x1="44" y1="250" x2="500" y2="250" stroke="#2a3554"/>
+      <line x1="110" y1="250" x2="110" y2="260" stroke="#cfd6e6" stroke-width="2"/><line x1="330" y1="250" x2="330" y2="260" stroke="#cfd6e6" stroke-width="2"/>
+      <polyline points="44,250 110,250 330,40 500,40" fill="none" stroke="#cfd6e6" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="1 10"/>
       <polyline points="44,40 110,40 330,250 500,250" fill="none" stroke="#ff6b57" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>
-      <line x1="215" y1="20" x2="215" y2="270" stroke="#cfd6e6" stroke-dasharray="3 6" stroke-width="2"/>
-      <circle cx="215" cy="140" r="10" fill="#ffffff"/>
+      <circle cx="220" cy="145" r="10" fill="#ffffff"/>
       <text x="0" y="46" fill="#cfd6e6" font-size="17">1.05</text><text x="0" y="256" fill="#cfd6e6" font-size="17">0.90</text>
-      <text x="232" y="134" fill="#ffffff" font-size="18" font-weight="700">lowest-margin solver fills here</text>
-      <text x="44" y="290" fill="#cfd6e6" font-size="17">start</text><text x="464" y="290" fill="#cfd6e6" font-size="17">floor</text>
+      <text x="240" y="151" fill="#ffffff" font-size="18" font-weight="700">one clearing price</text>
+      <text x="48" y="28" fill="#ff6b57" font-size="16" font-weight="700">a seller's limit falls</text>
+      <text x="500" y="28" fill="#cfd6e6" font-size="16" font-weight="700" text-anchor="end">a buyer's limit rises</text>
+      <text x="110" y="284" fill="#cfd6e6" font-size="17" text-anchor="middle">decay start</text><text x="330" y="284" fill="#cfd6e6" font-size="17" text-anchor="middle">decay end</text>
     </svg>
     <ul>
       <li>The owner sets a start price, a floor and a window.</li>
       <li>Any solver settles both sides in one transaction, at one price.</li>
-      <li>The validator enforces the floor; the owner can always cancel.</li>
+      <li>The validator enforces every floor; the owner can always cancel.</li>
     </ul>
   </div>
-  <p class="note foot">Liquidity on demand, not parked in a pool: the solver adds only the imbalance and hedges on an exchange.</p>
+  <p class="note foot">Each order is its own UTxO: no pool and no batcher queue. One script run checks the whole batch; the solver adds only the imbalance and hedges on an exchange.</p>
   <span class="page">5</span>
 </section>
 
 <!-- 6 Product -->
 <section class="slide">
   <h2>Built and running on preprod</h2>
-  <div class="row" style="grid-template-columns: 500px 1fr; gap: 40px">
+  <div class="row" style="grid-template-columns: 454px 1fr; gap: 40px">
     <img class="shot" src="app.png" alt="The klok web app on preprod: order form, live order, order book and settled batches" />
     <div style="display:grid; gap:20px">
       <div class="tiles two">
         <div class="tile"><b>79</b><span>on-chain tests, 4 of them property tests</span></div>
-        <div class="tile"><b>26</b><span>threats in the spec, each mapped to a test</span></div>
+        <div class="tile"><b>27</b><span>threats in the spec, each with a named test</span></div>
         <div class="tile"><b>23</b><span>orders per settlement, measured</span></div>
-        <div class="tile"><b class="word">contracts-library</b><span>Settings, authorization, withdraw_zero, linear vesting</span></div>
+        <div class="tile"><b>4</b><span>contracts-library modules: settings, authorization, withdraw_zero, vesting</span></div>
       </div>
-      <p class="note">One Aiken validator. The full lifecycle runs in <code>just test</code>. Two open solvers at 0.5% and 1% margins race; the lower fills first.</p>
+      <p class="note">One Aiken validator. <code>just test</code> runs the full lifecycle on a devnet. Solvers set their own margin; the lowest fills first. The three-order batch shown: <a href="https://preprod.cardanoscan.io/transaction/185c04cf80a24c90e31ce49322d55707b2c53528027142ec2714fa6fabea0765">tx 185c04cf…0765</a>.</p>
     </div>
   </div>
   <span class="page">6</span>
@@ -184,11 +195,11 @@
 <section class="slide">
   <h2>Who pays for better execution</h2>
   <div class="tiles lg mid">
-    <div class="tile"><em>Treasury budget recipients</em><b>5.4 M ADA</b><span>swapped by Amaru in 165 limit orders, about 4% under market</span></div>
-    <div class="tile"><em>DAOs with a token</em><b>Weekly</b><span>buybacks through thin pools; Indigo reported front-running risk</span></div>
-    <div class="tile"><em>Aggregators and wallets</em><b>$19.2 M</b><span>routed in 30 days by DexHunter, SteelSwap and Minswap Aggregator</span></div>
+    <div class="tile"><em>Treasury budget teams</em><b>$44 k</b><span>below market on Amaru's 5.4&nbsp;M&nbsp;ADA: 195 limit orders, 43 cancelled, 11 weeks</span></div>
+    <div class="tile"><em>Treasury funds</em><b>25.9 M ADA</b><span>drafted for sale through one OTC desk: the ADA leaves before the stablecoins arrive</span></div>
+    <div class="tile"><em>Aggregators and wallets</em><b>$19 M</b><span>routed in 30 days by three aggregators: klok is the route above $10 000</span></div>
   </div>
-  <p class="note foot">Market today: $822 M a year of Cardano DEX volume. First buyer: a treasury-budget team already swapping on chain.</p>
+  <p class="note foot">Treasury budgets converted about $32 M in 2026, $1.1 M of it on chain. First target: Amaru. No customer conversations yet.</p>
   <span class="page">7</span>
 </section>
 
@@ -198,17 +209,17 @@
   <div class="row mid" style="grid-template-columns: 1fr 1.1fr; align-items: center">
     <div style="display:grid; gap:14px">
       <div class="figure">$29 M</div>
-      <p>of yearly volume covers one founder's $90 k: 3.5% of Cardano DEX volume.</p>
+      <p>of yearly volume covers one founder's $90 k, if klok also runs a solver. On fees alone: $68 M.</p>
     </div>
     <table>
       <tr><th>klok earns</th><th class="n">Price</th></tr>
       <tr><td>Protocol fee</td><td class="n"><span class="hl">0.05%</span></td></tr>
-      <tr><td>Interface, turnkey orders</td><td class="n"><span class="hl">0.15%</span></td></tr>
-      <tr><td>Own solver</td><td class="n">its margin</td></tr>
+      <tr><td>Turnkey orders, invoiced</td><td class="n"><span class="hl">0.15%</span></td></tr>
+      <tr><td>Own solver, on its fills</td><td class="n">about 0.3%</td></tr>
       <tr><td>Contracts, SDK, solver</td><td class="n">free, Apache-2.0</td></tr>
     </table>
   </div>
-  <p class="note foot">The solver pays the protocol fee: capped at 1% in the validator, zero on mainnet until an audit.</p>
+  <p class="note foot">The own solver needs $50–100 k of inventory. Treasury budgets converted about $32 M in 2026. The protocol fee is capped at 1% in the validator and is zero on mainnet until an audit.</p>
   <span class="page">8</span>
 </section>
 
@@ -217,12 +228,13 @@
   <h2>A $100 000 swap, route by route</h2>
   <table class="lg mid">
     <tr><th>Route</th><th>Cost</th><th>Catch</th></tr>
-    <tr><td>Pools, SundaeSwap V4</td><td>8.6%</td><td>Price set by pool depth</td></tr>
-    <tr><td>OTC desk, Intersect</td><td>1% and days</td><td>Contract, KYC, ADA leaves first</td></tr>
-    <tr><td>cardano-swaps</td><td>fixed</td><td>Creator sets the price</td></tr>
-    <tr><td><b>klok</b></td><td><span class="hl">≈ 0.65%, atomic</span></td><td>Interface plus a 0.5% solver quote</td></tr>
+    <tr><td>One aggregator swap</td><td>15–25%</td><td>Pool depth sets the price</td></tr>
+    <tr><td>Limit orders in parts</td><td>4% and 11 weeks</td><td>195 orders by hand (Amaru)</td></tr>
+    <tr><td>OTC desk</td><td>0.1% plus spread</td><td>Contract, KYC, ADA leaves first</td></tr>
+    <tr><td>Intersect service</td><td>1% and days</td><td>KYC, no price guarantee</td></tr>
+    <tr><td><b>klok</b></td><td><span class="hl">target ≈ 0.65%, atomic</span></td><td>Needs live solvers; takes minutes</td></tr>
   </table>
-  <p class="note foot">NEAR Intents settles on NEAR, not on Cardano. An OTC desk can join klok as a solver.</p>
+  <p class="note foot">NEAR Intents sells ADA at about 0.3% up to $40 000, paid in USDC on another chain, with no quote at $50 000. An OTC desk can join klok as a solver.</p>
   <span class="page">9</span>
 </section>
 
@@ -230,21 +242,25 @@
 <section class="slide">
   <h2>Four steps and a stop rule</h2>
   <div class="timeline mid">
-    <div class="step"><time>By 15 Jan 2027</time><b>Ten customer conversations</b><span>Two pilots, one outside solver</span></div>
+    <div class="step"><time>By 31 Jan 2027</time><b>Ten customer conversations</b><span>Two pilots, one outside solver</span></div>
     <div class="step"><time>Q1 2027</time><b>Mainnet at zero fee, capped</b><span>First large order</span></div>
     <div class="step"><time>Q2 2027</time><b>Audit, then the fee</b><span>First revenue, public report</span></div>
-    <div class="step"><time>After Dijkstra</time><b>Signed sub-transactions, <span class="nw">CIP-118</span></b><span>Orders without a deposit</span></div>
+    <div class="step"><time>After Dijkstra</time><b>Nested transactions, <span class="nw">CIP-118</span></b><span>Orders without a deposit</span></div>
   </div>
-  <p class="foot"><span class="hl">Stop rule</span> No two pilots and no outside solver by 28 Feb 2027: no venue. The contracts stay open.</p>
+  <div class="foot" style="display:grid; gap:6px">
+    <p><span class="hl">Stop rule</span> No two pilots and no outside solver by 31 Mar 2027: no venue.</p>
+    <p class="note">The contracts stay open either way.</p>
+  </div>
   <span class="page">10</span>
 </section>
 
 <!-- 11 Team and ask -->
 <section class="slide dark">
-  <h2>Solo builder, three asks</h2>
+  <h2>Solo builder, four asks</h2>
   <p class="muted">Aleksei Gubin built the specification, validator, off-chain library, solver and app.</p>
   <ul>
-    <li>Cardano Foundation's “$5,000 to ship”: legal opinion, deployment, three months' infrastructure.</li>
+    <li>Cardano Foundation's “$5,000 to ship”: legal scoping, deployment, three months' infrastructure.</li>
+    <li>A solver with inventory: an OTC desk or a stablecoin market maker.</li>
     <li>Introductions: liquidity budget committee, PRIME, Intersect, stablecoin issuers.</li>
     <li>An audit sponsor and a contracts-library maintainer review.</li>
   </ul>
@@ -260,16 +276,23 @@
     <table>
       <tr><th></th><th class="n">Cautious</th><th class="n">Base</th><th class="n">Strong</th></tr>
       <tr><td>Volume through the protocol</td><td class="n">$5 M</td><td class="n">$25 M</td><td class="n">$100 M</td></tr>
-      <tr><td>Share of a year's DEX volume ($822 M)</td><td class="n">0.6%</td><td class="n">3%</td><td class="n">12%</td></tr>
+      <tr><td>Share of DEX volume at today's rate</td><td class="n">0.8%</td><td class="n">4%</td><td class="n">16%</td></tr>
+      <tr><td>Placed as turnkey orders</td><td class="n">60%</td><td class="n">40%</td><td class="n">25%</td></tr>
+      <tr><td>Filled by klok's own solver</td><td class="n">70%</td><td class="n">50%</td><td class="n">30%</td></tr>
+      <tr><td>Own solver's net margin</td><td class="n">0.3%</td><td class="n">0.3%</td><td class="n">0.15%</td></tr>
       <tr><td>Protocol fee</td><td class="n">$2.5 k</td><td class="n">$12.5 k</td><td class="n">$50 k</td></tr>
-      <tr><td>Interface fee</td><td class="n">$4.5 k</td><td class="n">$15 k</td><td class="n">$37.5 k</td></tr>
+      <tr><td>Turnkey fee</td><td class="n">$4.5 k</td><td class="n">$15 k</td><td class="n">$37.5 k</td></tr>
       <tr><td>Own solver margin</td><td class="n">$10.5 k</td><td class="n">$37.5 k</td><td class="n">$45 k</td></tr>
       <tr><td>Integrations and pilots</td><td class="n">$5 k</td><td class="n">$15 k</td><td class="n">$30 k</td></tr>
       <tr><th>Revenue per year</th><th class="n">$22.5 k</th><th class="n">$80 k</th><th class="n">$162.5 k</th></tr>
     </table>
     <ul>
       <li>Cost: about $90 k a year for one founder with infrastructure and legal; $180 k for two.</li>
-      <li>At base-case proportions the venue earns 0.26% of volume plus $15 k from integrations: break-even at $29 M a year for one founder (3.5% of DEX volume), $63 M for two.</li>
+      <li>Base-case mix: 0.26% of volume plus $15 k from integrations. Break-even at $29 M a year for one founder, $63 M for two.</li>
+      <li>Fees alone: 0.11% of volume, break-even at $68&nbsp;M.</li>
+      <li>The own solver needs $50–100 k of inventory, held at risk.</li>
+      <li>The base case leaves one founder $10 k short.</li>
+      <li>For scale: treasury budgets converted about $32&nbsp;M in 2026, $1.1&nbsp;M of it on chain.</li>
       <li>These are assumptions, not a forecast.</li>
     </ul>
   </div>
@@ -283,7 +306,7 @@
   <div class="row" style="grid-template-columns: 1.15fr 1fr">
     <table>
       <tr><th>Comparable</th><th>Takes</th></tr>
-      <tr><td>CoW Protocol</td><td>50% of surplus and 2 bps of volume; $23.8 M DAO revenue on $87 B in 2025</td></tr>
+      <tr><td>CoW Protocol</td><td>50% of surplus and 2 bps of volume; $23.8 M of DAO revenue in 2025</td></tr>
       <tr><td>UniswapX</td><td>Protocol fee capped at 5 bps in the contract</td></tr>
       <tr><td>Safe on CoW</td><td>0.70% down to 0.10% above $1 M</td></tr>
       <tr><td>Intersect conversion</td><td>1% of the budget</td></tr>
@@ -293,12 +316,12 @@
       <tr><th>klok</th><th class="n">Price</th></tr>
       <tr><td>Contracts, SDK, solver script</td><td class="n">free, Apache-2.0</td></tr>
       <tr><td>Protocol fee on the canonical deployment</td><td class="n">0.05%</td></tr>
-      <tr><td>Interface and turnkey large orders</td><td class="n">0.15%</td></tr>
+      <tr><td>Turnkey large orders, invoiced</td><td class="n">0.15%</td></tr>
       <tr><td>Integrations</td><td class="n">$3–10 k once</td></tr>
       <tr><td>Own solver</td><td class="n">its margin</td></tr>
     </table>
   </div>
-  <p class="note foot">The protocol fee is paid by the solver out of the gap between clearing price and payout and is capped at 1% in the validator. It is zero on mainnet until an audit; the preprod deployment runs at 5 bps. On a $10 000–50 000 order the pools cost 0.9% to 14%, so a 0.5% quote wins.</p>
+  <p class="note foot">The protocol fee is paid by the solver out of the gap between clearing price and payout and is capped at 1% in the validator. It is zero on mainnet until an audit; the preprod deployment runs at 5 bps. The turnkey fee is invoiced: an order carries no partner-fee field yet. One aggregator swap of $10 000–50 000 costs 2% to 14%, so a 0.5% quote wins.</p>
   <span class="page">A2</span>
 </section>
 
@@ -307,11 +330,16 @@
   <p class="kicker">Appendix</p>
   <h2>Risks</h2>
   <table>
-    <tr><th>Risk</th><th>Answer</th></tr>
-    <tr><td>Large on-chain orders may not come</td><td>Ten conversations by 15 Jan 2027 and the stop rule on 28 Feb 2027</td></tr>
-    <tr><td>Too few solvers means no price improvement</td><td>The floor protects owners; the solver is open and runs in one command</td></tr>
-    <tr><td>A batch is bounded by the execution budget</td><td>23 orders per settlement measured; the reference solver caps at 10</td></tr>
-    <tr><td>contracts-library is v0.x and unaudited</td><td>Versions are pinned; the fee stays at zero on mainnet until an audit</td></tr>
+    <tr><th style="width:34%">Risk</th><th>Answer</th></tr>
+    <tr><td>Large on-chain orders may not come</td><td>Ten conversations by 31 Jan 2027 and the stop rule on 31 Mar 2027</td></tr>
+    <tr><td>One solver: the price drifts to the floor</td><td>The floor is the owner's guarantee; the solver is open; solvers already quote ADA at 0.3% on NEAR Intents</td></tr>
+    <tr><td>A solver's inventory is at risk</td><td>USDCx redeems to USDC in hours: small inventory and an order size cap at the start</td></tr>
+    <tr><td>A solver hedges, then loses the race</td><td>The losing transaction is rejected in phase 1 and pays no fee; hedge after confirmation</td></tr>
+    <tr><td>The chain provider's clock lags</td><td>The reference solver reads block time: it fills late, never early, and owners gain</td></tr>
+    <tr><td>Batch size is bounded</td><td>23 orders per settlement measured; the reference solver caps at 10</td></tr>
+    <tr><td>klok and contracts-library are unaudited</td><td>Versions are pinned; the fee stays at zero on mainnet until an audit</td></tr>
+    <tr><td>Legal status of fees and the own solver</td><td>Legal scoping before the fee is switched on; orders stay under their owners' control</td></tr>
+    <tr><td>The market is shrinking</td><td>TVL fell from $200 M to $38 M in a year; liquidity on demand needs no TVL, but revenue scales with volume</td></tr>
   </table>
   <span class="page">A3</span>
 </section>
@@ -321,17 +349,21 @@
   <p class="kicker">Appendix</p>
   <h2>Sources and the figures they back</h2>
   <ul class="sources">
-    <li>DefiLlama, Cardano chain, yields, stablecoins and DEX aggregators, read 2026-12-10: defillama.com/chain/cardano</li>
-    <li>CoinGecko, Cardano exchange volume, 2026-12-10: coingecko.com/en/coins/cardano</li>
-    <li>AlphaGrowth, Cardano DeFi ecosystem audit, September 2026 (IPFS bafybeibw2hkvqy7bjb3j2rvirhexgf42prquwm4ci4qpcjk2zox7n3axpa). Cardano scores 51.3 overall against Ethereum's 96.3; “order books, concentrated liquidity and market structure”, at 27.5, is the lowest DeFi category. Listed as missing: a batch auction or uniform clearing price, and a shared executor standard.</li>
-    <li>2025 liquidity budget info action: github.com/theeldermillenial/2025-liquidity-budget. Headline KPI: halve the slippage of a $100 000 trade. 38.4 M ADA go into pools; 25.92 M ADA are converted in three tranches.</li>
-    <li>Intersect stablecoin conversion service and weekly update 132 (9 Oct 2026): admin-services.docs.intersectmbo.org, intersectmbo.org/news. $31 M converted in 2026 for a 1% fee; 26.1 M USDCx and 4.8 M USDM through the treasury reserve contract by October.</li>
-    <li>Amaru treasury journal: github.com/pragma-org/amaru-treasury. 5.4 M ADA swapped for 1.08 M USDM in 2026, first split into 20 parts, then into 165 limit orders, about 4% under market.</li>
-    <li>PRIME governance action, August 2026: cardanocube.com/governance. 120 M ADA; its authors name fragmented, inefficient liquidity, not TVL, as the problem.</li>
+    <li>Minswap Aggregator API, quotes for ADA sold at once for USDCx, USDM and USDA, read 2026-12-11 13:40 UTC: agg-api.minswap.org. The price impact includes pool fees; routes cross Minswap, SundaeSwap, WingRiders, Dano and VyFinance pools.</li>
+    <li>DefiLlama, Cardano TVL, DEX volume, stablecoins and DEX aggregators, read 2026-12-11: defillama.com/chain/cardano. TVL $199.6 M a year earlier and $37.8 M now; DEX volume $53 M in 30 days; stablecoins $39.8 M a year earlier and $55.7 M now.</li>
+    <li>CoinGecko, Cardano exchange volume, 30-day mean $273 M a day, and hourly prices: coingecko.com/en/coins/cardano</li>
+    <li>AlphaGrowth, Cardano DeFi ecosystem audit, September 2026 (IPFS bafybeibw2hkvqy7bjb3j2rvirhexgf42prquwm4ci4qpcjk2zox7n3axpa). Cardano scores 51.3 overall against Ethereum's 96.3. “Batch auction or uniform clearing” and “a shared executor or scooper standard” are listed as absent under aggregation, routing and order execution, which scores 55.0. Order books, concentrated liquidity and market structure score 27.5, the lowest DeFi category.</li>
+    <li>2025 liquidity budget: github.com/theeldermillenial/2025-liquidity-budget. Info action: the KPI is to halve the slippage of a $100 000 benchmark trade, then 4% for USDM and 6% for USDA. Second withdrawal, draft of 30 October 2026: 38.4 M ADA go into pools; 25.92 M ADA are converted by one OTC desk, Encryptus, at 0.10% plus spread, in three tranches.</li>
+    <li>Intersect stablecoin conversion service, stablecoin waiver and weekly update 132 (9 Oct 2026): admin-services.docs.intersectmbo.org, intersectmbo.org/news. A 1% fee; a third-party provider converts, over days for large trades; KYC applies; the supplier waives claims on the rate and slippage. The 2026 treasury reserve contract had administered 26.1 M USDCx and 4.8 M USDM by October.</li>
+    <li>Amaru treasury journal and swap script: github.com/pragma-org/amaru-treasury. The 2026 figures are our reading of the chain through Koios: 195 limit orders placed on SundaeSwap, 152 filled and 43 cancelled between 17 April and 4 July; 5.42 M ADA sold for 1.076 M USDM, 4.0% under CoinGecko's hourly price at each fill, about $44 k.</li>
+    <li>PRIME governance action, enacted August 2026: cardanocube.com/governance. 120 M ADA; its authors name fragmented, inefficient liquidity, not only low TVL, as the problem. The AlphaGrowth audit is the programme's first phase.</li>
     <li>Circle, USDCx on Cardano via xReserve, 1:1 from USDC since February 2026: circle.com/blog</li>
-    <li>CoW Protocol fees and DAO cases: docs.cow.fi/governance/fees, cow.fi/daos; ENS DAO proposal 6.1: docs.ens.domains. ENS DAO sold 10 000 ETH through CoW Swap and ran a 90-part series of 5 000 ETH.</li>
-    <li>UniswapX overview: developers.uniswap.org/contracts/uniswapx</li>
-    <li>Safe widget fee: help.safe.global; MetaMask fees: support.metamask.com</li>
+    <li>NEAR Intents, supported chains and 1Click quotes read 2026-12-11: docs.near-intents.org. Of Cardano's assets only ADA is listed; 320 000 ADA quoted 0.3% under market for USDC on Ethereum, 400 000 ADA returned no liquidity.</li>
+    <li>CoW Protocol fees and DAO cases: docs.cow.fi/governance/fees, cow.fi/daos; DAO revenue from DefiLlama. ENS DAO sold 10 000 ETH through CoW Swap (EP 3.3, 2023) and set up a 90-part series for 5 000 ETH (EP 6.1, 2025): docs.ens.domains</li>
+    <li>UniswapX protocol fee cap, MAX_FEE_BPS = 5: github.com/Uniswap/UniswapX, src/base/ProtocolFees.sol</li>
+    <li>Safe widget fee: help.safe.global</li>
+    <li>Cardano collateral mechanism, a transaction whose input is already spent is rejected with no fee: docs.cardano.org</li>
+    <li>CIP-118, Nested Transactions: github.com/cardano-foundation/CIPs</li>
     <li>Yuminaga et al., solver-based exchanges on Ethereum, 2025: arxiv.org/abs/2503.00738</li>
     <li>Bartoletti et al., UTXO contract concurrency, 2024: arxiv.org/abs/2406.07700</li>
     <li>Revenue scenarios and break-even: own model on the figures above.</li>
