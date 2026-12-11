@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>klok · pitch</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" rel="stylesheet" />
+<!--
+  Source of pitch/klok-pitch.pdf. Render with:
+  "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless \
+    --no-pdf-header-footer --print-to-pdf=pitch/klok-pitch.pdf pitch/klok-pitch.html
+  Market figures were read on 2026-12-10 from the sources on the last slide.
+-->
+<style>
+  @page { size: 1280px 720px; margin: 0; }
+  :root { --ink:#16203a; --hall:#f3f5f8; --bulb:#e23b2e; --brass:#b8922a; --steel:#5d6884; --fill:#2e8b57; --line:#d9dee7; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Archivo", sans-serif; color: var(--ink); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .slide { width: 1280px; height: 720px; padding: 64px 80px; background: var(--hall); position: relative; overflow: hidden; page-break-after: always; display: flex; flex-direction: column; gap: 24px; }
+  .slide.dark { background: var(--ink); color: #fff; }
+  h1 { font-size: 88px; font-weight: 800; font-variation-settings: "wdth" 125; margin: 0; letter-spacing: -0.02em; }
+  h2 { font-size: 40px; font-weight: 800; font-variation-settings: "wdth" 112; margin: 0; max-width: 26ch; line-height: 1.1; }
+  p, li { font-size: 22px; line-height: 1.45; margin: 0; max-width: 60ch; }
+  ul { margin: 0; padding-left: 26px; display: grid; gap: 10px; }
+  .muted { color: var(--steel); }
+  .dark .muted { color: #b7c0d4; }
+  .big { font-size: 120px; font-weight: 800; font-variation-settings: "wdth" 118; line-height: 1; color: var(--bulb); }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: start; }
+  table { border-collapse: collapse; font-size: 19px; width: 100%; }
+  th { text-align: left; font-weight: 700; padding: 8px 12px 8px 0; border-bottom: 2px solid var(--ink); }
+  td { padding: 8px 12px 8px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+  td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
+  .page { position: absolute; right: 80px; bottom: 36px; font-size: 16px; color: var(--steel); font-variant-numeric: tabular-nums; }
+  .dark .page { color: #b7c0d4; }
+  .note { font-size: 16px; color: var(--steel); }
+  .dark .note { color: #b7c0d4; }
+  .accent { color: var(--bulb); }
+  .shot { width: 560px; border-radius: 14px; border: 1px solid var(--line); }
+  .sources li { font-size: 14px; line-height: 1.35; }
+  .sources { columns: 2; column-gap: 40px; display: block; }
+  .sources li { break-inside: avoid; margin-bottom: 6px; }
+</style>
+</head>
+<body>
+
+<section class="slide dark">
+  <svg width="120" height="120" viewBox="0 0 320 320" aria-hidden="true">
+    <circle cx="160" cy="160" r="150" fill="none" stroke="#b8922a" stroke-width="8"/>
+    <g fill="#2c3a5f">
+      <circle cx="160" cy="28" r="10" fill="#7a2c2b"/><circle cx="226" cy="46" r="10" fill="#7a2c2b"/><circle cx="274" cy="94" r="14" fill="#e23b2e"/>
+      <circle cx="292" cy="160" r="10"/><circle cx="274" cy="226" r="10"/><circle cx="226" cy="274" r="10"/><circle cx="160" cy="292" r="10"/>
+      <circle cx="94" cy="274" r="10"/><circle cx="46" cy="226" r="10"/><circle cx="28" cy="160" r="10"/><circle cx="46" cy="94" r="10"/><circle cx="94" cy="46" r="10"/>
+    </g>
+  </svg>
+  <h1>klok</h1>
+  <h2 style="max-width:30ch">Large swaps on Cardano at a price solvers compete for, not the price a shallow pool allows.</h2>
+  <p class="muted" style="margin-top:auto">A batch auction with decaying limit prices, settled on chain at one clearing price.<br/>Aleksei Gubin · Cardano DevX Hackathon 2026</p>
+</section>
+
+<section class="slide">
+  <h2>A $100 000 swap loses 8.6% on chain today</h2>
+  <div class="row">
+    <table>
+      <tr><th>Order size</th><th class="n">Deepest ADA–USDM pool</th><th class="n">All seven ADA–stablecoin pools</th></tr>
+      <tr><td>$10 000</td><td class="n">3.1%</td><td class="n">0.9%</td></tr>
+      <tr><td>$50 000</td><td class="n">13.9%</td><td class="n">4.5%</td></tr>
+      <tr><td>$100 000</td><td class="n accent">24.3%</td><td class="n accent">8.6%</td></tr>
+    </table>
+    <ul>
+      <li>The deepest ADA–stablecoin pool holds $622 000; all seven hold $2.13 M.</li>
+      <li>Treasury budgets are swapped off chain for a 1% fee (Intersect) or on chain at a loss of several percent (Amaru split its swaps into 20 parts, then into 165 limit orders).</li>
+      <li>Even after 38.4 M ADA from the liquidity budget go into pools, the same trade would still lose about 3.6%.</li>
+    </ul>
+  </div>
+  <p class="note" style="margin-top:auto">Constant-product price impact D / (TVL/2 + D) on reserves of 2026-12-10, before pool fees.</p>
+  <span class="page">2</span>
+</section>
+
+<section class="slide">
+  <h2>The gap is measured, and the network measures it with the same trade</h2>
+  <div class="row">
+    <div style="display:grid;gap:18px">
+      <div class="big">27.5</div>
+      <p>out of 100 for “order books, concentrated liquidity and market structure” in the AlphaGrowth audit of Cardano DeFi: the lowest DeFi category. Overall Cardano scores 51.3 against Ethereum's 96.3.</p>
+    </div>
+    <ul>
+      <li>The audit lists as missing: a batch auction or uniform clearing price, and a shared executor standard.</li>
+      <li>The treasury liquidity budget's headline KPI: halve the slippage of a $100 000 trade.</li>
+      <li>ADA trades $255 M a day on exchanges; Cardano DEXes do $1.07 M, 0.4% of it. The liquidity exists, off chain.</li>
+    </ul>
+  </div>
+  <span class="page">3</span>
+</section>
+
+<section class="slide">
+  <h2>Why now</h2>
+  <ul>
+    <li>The treasury is moving budgets into stablecoins: $31 M converted through Intersect in 2026, 26.1 M USDCx and 4.8 M USDM through the treasury reserve contract by October.</li>
+    <li>Stablecoins on Cardano grew from $31.3 M in June to $55.6 M; USDCx mints 1:1 from USDC through Circle xReserve since February 2026, so solvers can stock it from an exchange.</li>
+    <li>PRIME received 120 M ADA in August 2026 to fund the gaps the audit found; its authors name fragmented, inefficient liquidity, not TVL, as the problem.</li>
+    <li>Solver auctions already serve treasuries elsewhere: ENS DAO sold 10 000 ETH through CoW Swap and ran a 90-part series of 5 000 ETH.</li>
+  </ul>
+  <span class="page">4</span>
+</section>
+
+<section class="slide dark">
+  <h2>An order whose price falls until a solver takes it</h2>
+  <div class="row">
+    <svg viewBox="0 0 520 300" width="520" height="300" aria-hidden="true">
+      <line x1="40" y1="40" x2="500" y2="40" stroke="#2c3a5f"/><line x1="40" y1="250" x2="500" y2="250" stroke="#2c3a5f"/>
+      <polyline points="40,40 110,40 330,250 500,250" fill="none" stroke="#e23b2e" stroke-width="5"/>
+      <line x1="215" y1="20" x2="215" y2="270" stroke="#b8922a" stroke-dasharray="6 6" stroke-width="2"/>
+      <circle cx="215" cy="140" r="9" fill="#e23b2e"/>
+      <text x="0" y="46" fill="#b7c0d4" font-size="16">1.05</text><text x="0" y="256" fill="#b7c0d4" font-size="16">0.90</text>
+      <text x="225" y="130" fill="#fff" font-size="16">solver with the lowest margin fills here</text>
+      <text x="40" y="290" fill="#b7c0d4" font-size="16">start</text><text x="470" y="290" fill="#b7c0d4" font-size="16">floor</text>
+    </svg>
+    <ul>
+      <li>The owner sets a start price, a floor and a window. The limit falls linearly; the floor is never crossed.</li>
+      <li>Any solver may settle a batch from both sides of the pair in one transaction, at one clearing price.</li>
+      <li>Opposite orders cross directly; the solver supplies only the imbalance from its own stock and hedges on an exchange.</li>
+      <li>The validator enforces it: one price for every order, payout never below the current limit after all fees, cancel always open to the owner.</li>
+    </ul>
+  </div>
+  <span class="page">5</span>
+</section>
+
+<section class="slide">
+  <h2>Built and running on preprod</h2>
+  <div class="row" style="grid-template-columns: 560px 1fr">
+    <img class="shot" src="app.png" alt="The klok web app: auction clock, order form, order book" />
+    <ul>
+      <li>One Aiken validator: spend (cancel or defer), withdraw-zero settlement for the whole batch, publish.</li>
+      <li>79 on-chain tests, 4 of them property tests; each of the 26 threats in the spec names the test that exercises it.</li>
+      <li>The full lifecycle runs on a throwaway devnet in <code>just test</code>.</li>
+      <li>Up to 23 orders per settlement, measured; the reference solver caps at 10.</li>
+      <li>Open solver in one command; two solvers with 0.5% and 1% margins race, the lower margin fills first.</li>
+      <li>Built on contracts-library: Settings, authorization, withdraw_zero, linear vesting curve.</li>
+    </ul>
+  </div>
+  <span class="page">6</span>
+</section>
+
+<section class="slide">
+  <h2>Liquidity on demand instead of liquidity parked in a pool</h2>
+  <div class="row">
+    <ul>
+      <li>A pool must hold the capital before the trade and quotes worse the larger the trade.</li>
+      <li>A solver holds stock in a wallet, quotes from the exchange price and hedges there. On a $10 000–50 000 order the pools cost 0.9% to 14%, so a 0.5% quote wins.</li>
+      <li>Competition finds the price: whoever accepts the smallest margin fills first, and the owner is paid above the floor.</li>
+    </ul>
+    <table>
+      <tr><th>For a $100 000 swap</th><th class="n">Cost</th></tr>
+      <tr><td>Seven pools together</td><td class="n">8.6%</td></tr>
+      <tr><td>Off chain through Intersect</td><td class="n">1% and days</td></tr>
+      <tr><td>klok: interface plus a 0.5% solver quote</td><td class="n accent">≈ 0.65%, atomic</td></tr>
+    </table>
+  </div>
+  <span class="page">7</span>
+</section>
+
+<section class="slide">
+  <h2>Who pays</h2>
+  <table>
+    <tr><th>Customer</th><th>Example</th><th>What they buy</th></tr>
+    <tr><td>Treasury budget recipients</td><td>Amaru swapped 5.4 M ADA for 1.08 M USDM in 2026 with 165 limit orders, about 4% under market</td><td>A series of auctions with atomic settlement and an execution report</td></tr>
+    <tr><td>Treasury funds</td><td>Liquidity budget: 25.92 M ADA to convert in three tranches</td><td>The same, without handing ADA to a counterparty first</td></tr>
+    <tr><td>DAOs with a token</td><td>Weekly buybacks; Indigo reported front-running risk</td><td>Buybacks that do not move a thin pool</td></tr>
+    <tr><td>Aggregators and wallets</td><td>DexHunter, SteelSwap, Minswap Aggregator: $19.2 M in 30 days</td><td>An “auction” route for orders above a threshold, with their own fee</td></tr>
+    <tr><td>Solvers</td><td>OTC desks, stablecoin market makers</td><td>Order flow without capital locked in a pool</td></tr>
+  </table>
+  <p class="note">First buyer: a team with a treasury budget that already swaps on chain. Few are public, so year one tests demand.</p>
+  <span class="page">8</span>
+</section>
+
+<section class="slide">
+  <h2>Open core; pricing next to the protocols that already earn on this</h2>
+  <div class="row" style="grid-template-columns: 1.15fr 1fr">
+    <table>
+      <tr><th>Comparable</th><th>Takes</th></tr>
+      <tr><td>CoW Protocol</td><td>50% of surplus and 2 bps of volume; $23.8 M DAO revenue on $87 B in 2025</td></tr>
+      <tr><td>UniswapX</td><td>Protocol fee capped at 5 bps in the contract</td></tr>
+      <tr><td>Safe on CoW</td><td>0.70% down to 0.10% above $1 M</td></tr>
+      <tr><td>Intersect conversion</td><td>1% of the budget</td></tr>
+      <tr><td>Encryptus (OTC)</td><td>0.10% plus spread</td></tr>
+    </table>
+    <table>
+      <tr><th>klok</th><th class="n">Price</th></tr>
+      <tr><td>Contracts, SDK, solver script</td><td class="n">free, Apache-2.0</td></tr>
+      <tr><td>Protocol fee on the canonical deployment</td><td class="n">0.05%</td></tr>
+      <tr><td>Interface and turnkey large orders</td><td class="n">0.15%</td></tr>
+      <tr><td>Integrations</td><td class="n">$3–10 k once</td></tr>
+      <tr><td>Own solver</td><td class="n">its margin</td></tr>
+    </table>
+  </div>
+  <p class="note">The protocol fee is paid by the solver out of the gap between clearing price and payout, capped at 1% in the validator, and set to 0 until an audit.</p>
+  <span class="page">9</span>
+</section>
+
+<section class="slide">
+  <h2>Break-even for one founder at about $29 M a year</h2>
+  <div class="row" style="grid-template-columns: 1.3fr 1fr">
+    <table>
+      <tr><th></th><th class="n">Cautious</th><th class="n">Base</th><th class="n">Strong</th></tr>
+      <tr><td>Volume through the protocol</td><td class="n">$5 M</td><td class="n">$25 M</td><td class="n">$100 M</td></tr>
+      <tr><td>Share of a year's DEX volume ($822 M)</td><td class="n">0.6%</td><td class="n">3%</td><td class="n">12%</td></tr>
+      <tr><td>Protocol fee</td><td class="n">$2.5 k</td><td class="n">$12.5 k</td><td class="n">$50 k</td></tr>
+      <tr><td>Interface fee</td><td class="n">$4.5 k</td><td class="n">$15 k</td><td class="n">$37.5 k</td></tr>
+      <tr><td>Own solver margin</td><td class="n">$10.5 k</td><td class="n">$37.5 k</td><td class="n">$45 k</td></tr>
+      <tr><td>Integrations and pilots</td><td class="n">$5 k</td><td class="n">$15 k</td><td class="n">$30 k</td></tr>
+      <tr><th>Revenue per year</th><th class="n">$22.5 k</th><th class="n">$80 k</th><th class="n">$162.5 k</th></tr>
+    </table>
+    <ul>
+      <li>Cost: about $90 k a year for one founder with infrastructure and legal; $180 k for two.</li>
+      <li>At base-case proportions the venue earns 0.26% of volume plus $15 k from integrations: break-even at $29 M a year for one founder (3.5% of DEX volume), $63 M for two.</li>
+      <li>These are assumptions, not a forecast.</li>
+    </ul>
+  </div>
+  <span class="page">10</span>
+</section>
+
+<section class="slide">
+  <h2>Go to market, with a stop rule</h2>
+  <table>
+    <tr><th>When</th><th>Step</th><th>Judged by</th></tr>
+    <tr><td>By 15 Jan 2027</td><td>Ten conversations: Amaru, the liquidity budget committee, Intersect, Sundae Labs, stablecoin issuers, aggregators, lending protocols</td><td>Three confirmed pains, two pilot customers, one outside solver</td></tr>
+    <tr><td>Q1 2027</td><td>Mainnet at zero fee with a size cap and pause; payout to a script address with a datum, so treasury contracts can receive</td><td>First large order on mainnet</td></tr>
+    <tr><td>Q2 2027</td><td>Sponsored audit, then the fee; first turnkey order; one aggregator route</td><td>First revenue and a public execution report</td></tr>
+    <tr><td>After Dijkstra</td><td>Settlement as a guard script over signed sub-transactions (CIP-118)</td><td>Orders without a creation transaction or deposit</td></tr>
+  </table>
+  <p><span class="accent">Stop rule:</span> no two pilot customers and no outside solver by 28 Feb 2027 means no venue; the contracts stay as an open contribution.</p>
+  <span class="page">11</span>
+</section>
+
+<section class="slide">
+  <h2>Competition and risks</h2>
+  <div class="row">
+    <table>
+      <tr><th>Alternative</th><th>Difference</th></tr>
+      <tr><td>OTC desks, Intersect service</td><td>Contract, KYC, ADA leaves first; here settlement is atomic, and a desk can join as a solver</td></tr>
+      <tr><td>SundaeSwap V4</td><td>Price comes from pool depth; no single batch price</td></tr>
+      <tr><td>cardano-swaps</td><td>Fixed prices set by the creator</td></tr>
+      <tr><td>NEAR Intents</td><td>Settles on NEAR, not on Cardano</td></tr>
+    </table>
+    <ul>
+      <li>Large on-chain orders may not come. Ten conversations and the stop rule.</li>
+      <li>Too few solvers means no improvement. The floor protects owners; the solver is open and runs in one command.</li>
+      <li>A batch is bounded by the execution budget: 23 orders measured.</li>
+      <li>contracts-library is v0.x and unaudited; versions are pinned.</li>
+    </ul>
+  </div>
+  <span class="page">12</span>
+</section>
+
+<section class="slide dark">
+  <h2>Team and ask</h2>
+  <p>Aleksei Gubin, solo builder: specification, validator, off-chain library, solver and app for this entry.</p>
+  <ul>
+    <li>$5 000 from the Cardano Foundation mainnet track: legal opinion on fee and interface, script deployment, three months of solver infrastructure.</li>
+    <li>Introductions to the liquidity budget committee, the PRIME team, Intersect and stablecoin issuers.</li>
+    <li>An audit sponsor and a review by the contracts-library maintainers.</li>
+  </ul>
+  <p class="muted" style="margin-top:auto">github.com/avelex/klok</p>
+  <span class="page">13</span>
+</section>
+
+<section class="slide">
+  <h2>Sources</h2>
+  <ul class="sources">
+    <li>DefiLlama, Cardano chain, yields, stablecoins and DEX aggregators, read 2026-12-10: defillama.com/chain/cardano</li>
+    <li>CoinGecko, Cardano exchange volume, 2026-12-10: coingecko.com/en/coins/cardano</li>
+    <li>AlphaGrowth, Cardano DeFi ecosystem audit, September 2026 (IPFS bafybeibw2hkvqy7bjb3j2rvirhexgf42prquwm4ci4qpcjk2zox7n3axpa)</li>
+    <li>2025 liquidity budget info action: github.com/theeldermillenial/2025-liquidity-budget</li>
+    <li>Intersect stablecoin conversion service and weekly update 132 (9 Oct 2026): admin-services.docs.intersectmbo.org, intersectmbo.org/news</li>
+    <li>Amaru treasury journal: github.com/pragma-org/amaru-treasury</li>
+    <li>PRIME governance action, August 2026: cardanocube.com/governance</li>
+    <li>Circle, USDCx on Cardano via xReserve: circle.com/blog</li>
+    <li>CoW Protocol fees and DAO cases: docs.cow.fi/governance/fees, cow.fi/daos; ENS DAO proposal 6.1: docs.ens.domains</li>
+    <li>UniswapX overview: developers.uniswap.org/contracts/uniswapx</li>
+    <li>Safe widget fee: help.safe.global; MetaMask fees: support.metamask.com</li>
+    <li>Yuminaga et al., solver-based exchanges on Ethereum, 2025: arxiv.org/abs/2503.00738</li>
+    <li>Bartoletti et al., UTXO contract concurrency, 2024: arxiv.org/abs/2406.07700</li>
+    <li>Revenue scenarios and break-even: own model on the figures above.</li>
+  </ul>
+  <span class="page">14</span>
+</section>
+
+</body>
+</html>
