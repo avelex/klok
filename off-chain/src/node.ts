@@ -9,7 +9,7 @@ import {
   YaciProvider,
 } from "@meshsdk/core";
 
-import { devnetFromChain, Klok, type KlokDeployment } from "./protocol.js";
+import { devnetFromChain, Klok, type KlokDeployment, withApiKey } from "./protocol.js";
 import { chainTime, ProtocolSettings } from "./settings.js";
 
 // Node-only helpers: reading configuration from the environment, reading and
@@ -21,9 +21,9 @@ import { chainTime, ProtocolSettings } from "./settings.js";
 const NETWORK_IDS = { preview: 0, preprod: 0, mainnet: 1 } as const;
 export type Network = keyof typeof NETWORK_IDS;
 
-// Demeter's Blockfrost-compatible API, authenticated by the key in the hostname.
-const demeterUrl = (network: Network, apiKey: string) =>
-  `https://${apiKey}.cardano-${network}.blockfrost-m1.demeter.run/api/v0`;
+// Demeter's Blockfrost-compatible API; the key goes in the `dmtr-api-key` header.
+const demeterUrl = (network: Network) =>
+  `https://cardano-${network}.blockfrost-m1.dmtr.host/api/v0`;
 
 // How this project reaches the chain. The choice is driven entirely by the
 // shared ../.env, which is the cardano-init interface contract's connection
@@ -32,13 +32,13 @@ const demeterUrl = (network: Network, apiKey: string) =>
 //   • INDEXER_URL set → a local devnet is up (e.g. Yaci DevKit). Use a
 //     YaciProvider against its Blockfrost-compatible API; no API key is
 //     needed, and the devnet's faucet (YACI_ADMIN_URL) can fund wallets.
-//   • else BLOCKFROST_PROJECT_ID set → blockfrost.io with that project id.
-//   • else → Demeter's Blockfrost-compatible API, which needs DEMETER_API_KEY.
+//   • else DEMETER_API_KEY set → Demeter's Blockfrost-compatible API.
+//   • else → blockfrost.io with BLOCKFROST_PROJECT_ID.
 export type ChainProvider = BlockfrostProvider | YaciProvider;
 
 export type ProviderConfig =
   | { kind: "yaci"; url: string; adminUrl?: string }
-  | { kind: "blockfrost"; url: string }
+  | { kind: "blockfrost"; url: string; apiKey?: string }
   | { kind: "blockfrost-io"; projectId: string };
 
 export type KlokEnv = {
@@ -83,16 +83,20 @@ export function loadEnv(
   if (indexerUrl) {
     const adminUrl = (process.env.YACI_ADMIN_URL ?? "").trim();
     provider = { kind: "yaci", url: indexerUrl, adminUrl: adminUrl || undefined };
-  } else if ((process.env.BLOCKFROST_PROJECT_ID ?? "").trim()) {
-    provider = { kind: "blockfrost-io", projectId: process.env.BLOCKFROST_PROJECT_ID!.trim() };
   } else {
     const apiKey = (process.env.DEMETER_API_KEY ?? "").trim();
-    if (!apiKey)
-      missing.push("DEMETER_API_KEY or BLOCKFROST_PROJECT_ID (or start a local devnet: INDEXER_URL)");
-    provider = {
-      kind: "blockfrost",
-      url: demeterUrl(network in NETWORK_IDS ? network : "preview", apiKey),
-    };
+    const projectId = (process.env.BLOCKFROST_PROJECT_ID ?? "").trim();
+    if (apiKey) {
+      provider = {
+        kind: "blockfrost",
+        url: demeterUrl(network in NETWORK_IDS ? network : "preview"),
+        apiKey,
+      };
+    } else {
+      if (!projectId)
+        missing.push("DEMETER_API_KEY or BLOCKFROST_PROJECT_ID (or start a local devnet: INDEXER_URL)");
+      provider = { kind: "blockfrost-io", projectId };
+    }
   }
 
   // A signing wallet is needed in both modes.
@@ -120,8 +124,11 @@ export function createProvider(config: ProviderConfig): ChainProvider {
   }
   // A project id selects blockfrost.io (network from its prefix); a URL
   // selects Mesh's custom-endpoint mode.
-  return new BlockfrostProvider(config.kind === "blockfrost-io" ? config.projectId : config.url);
+  if (config.kind === "blockfrost-io") return new BlockfrostProvider(config.projectId);
+  return withApiKey(new BlockfrostProvider(config.url), config.apiKey);
 }
+
+
 
 /**
  * The network to build for: a public network by name, or a local devnet's

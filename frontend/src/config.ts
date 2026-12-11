@@ -12,7 +12,7 @@ const records = import.meta.glob("../../deployments/*.json", {
 export type Config =
   | {
       ok: true;
-      chain: { kind: "yaci"; url: string; adminUrl: string } | { kind: "demeter"; url: string };
+      chain: { kind: "yaci"; url: string; adminUrl: string } | { kind: "demeter"; url: string; apiKey: string };
       deployment: KlokDeployment;
       demoMnemonic: string[] | null;
     }
@@ -50,7 +50,7 @@ export function readConfig(): Config {
   }
   return {
     ok: true,
-    chain: { kind: "demeter", url: `https://${key}.cardano-preprod.blockfrost-m1.demeter.run/api/v0` },
+    chain: { kind: "demeter", url: "https://cardano-preprod.blockfrost-m1.dmtr.host/api/v0", apiKey: key },
     deployment,
     demoMnemonic,
   };

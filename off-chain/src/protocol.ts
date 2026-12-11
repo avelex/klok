@@ -119,6 +119,17 @@ export async function devnetFromChain(fetcher: KlokProvider): Promise<NetworkInp
   return customNetwork({ name: "devnet", magic, systemStart: time * 1000 - slot * slotLengthMs, slotLengthMs, epochLength });
 }
 
+/**
+ * Send `dmtr-api-key` with every request of a Blockfrost-compatible provider
+ * given by URL. Mesh's BlockfrostProvider takes no headers in URL mode, so the
+ * header is set on its HTTP client.
+ */
+export function withApiKey<P extends object>(provider: P, apiKey?: string): P {
+  const client = (provider as unknown as { _axiosInstance?: { defaults: { headers: { common: Record<string, string> } } } })._axiosInstance;
+  if (apiKey && client) client.defaults.headers.common["dmtr-api-key"] = apiKey;
+  return provider;
+}
+
 /** The klok script bound to a Settings instance. */
 export function klokScriptFor(settings: SettingsRef): PlutusScript {
   const { klok } = getBundledValidators();

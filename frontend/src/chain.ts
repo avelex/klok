@@ -6,7 +6,7 @@ import {
   type NetworkInput,
   YaciProvider,
 } from "@meshsdk/core";
-import { devnetFromChain, Klok, type KlokDeployment, ProtocolSettings } from "klok-off-chain";
+import { devnetFromChain, Klok, type KlokDeployment, ProtocolSettings, withApiKey } from "klok-off-chain";
 
 import type { Config } from "./config";
 
@@ -30,7 +30,7 @@ export async function connectChain(config: Extract<Config, { ok: true }>): Promi
       : new YaciProvider(config.chain.url);
     return { provider, network: await devnetFromChain(provider) };
   }
-  return { provider: new BlockfrostProvider(config.chain.url), network: "preprod" };
+  return { provider: withApiKey(new BlockfrostProvider(config.chain.url), config.chain.apiKey), network: "preprod" };
 }
 
 /** Read-only access: listing orders and settlements needs no wallet. */
