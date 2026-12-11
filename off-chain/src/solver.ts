@@ -8,6 +8,8 @@ import {
   owed,
   protocolFee,
   sameAsset,
+  unitOf,
+  wellFormed,
 } from "./klok.js";
 import type { Fill, Klok, OpenOrder } from "./protocol.js";
 import type { ProtocolSettings } from "./settings.js";
@@ -22,6 +24,15 @@ export const PRICE_SCALE = 1_000_000n;
 /** How long a settlement stays valid, at most. */
 export const SETTLE_TTL_MS = 120_000;
 
+/**
+ * The least lovelace an order must leave for its own payout (spec T27). Under
+ * the ledger minimum the builder tops the payout up from the solver's wallet:
+ * a cost outside `pnl`, paid to an address the order's creator chose.
+ */
+// ponytail: a flat floor above the ~1.4 ADA a token payout needs at 4310
+// lovelace per byte; compute each payout's minimum if that parameter moves.
+export const MIN_PAYOUT_LOVELACE = 2_000_000n;
+
 export type SolverConfig = {
   base: Asset;
   quote: Asset;
@@ -29,6 +40,8 @@ export type SolverConfig = {
   marginBps: bigint;
   /** Most orders in one settlement; never above the measured maximum batch. */
   maxBatch: number;
+  /** Overrides `MIN_PAYOUT_LOVELACE`. */
+  minPayoutLovelace?: bigint;
 };
 
 export type Plan = {
@@ -57,6 +70,19 @@ export function priceBound(o: OpenOrder, side: Side, t: bigint): bigint {
     : (PRICE_SCALE * k * o.order.priceDenom) / (l * BPS);
 }
 
+/**
+ * Whether the order's whole-fill payout holds at least `floor` lovelace of the
+ * order's own. The payout returns everything the order held and did not sell,
+ * so a token the order does not sell would raise the minimum further: such
+ * orders are refused outright.
+ */
+function fundsOwnPayout(o: OpenOrder, floor: bigint): boolean {
+  const sell = unitOf(o.order.sell);
+  if (Object.keys(o.value).some((unit) => unit !== "lovelace" && unit !== sell)) return false;
+  const sold = o.order.sell.policy === "" ? o.available : 0n;
+  return (o.value.lovelace ?? 0n) - sold >= floor;
+}
+
 /** Value a quantity of `side` in quote units at the reference price. */
 const inQuote = (qty: bigint, side: Side, ref: bigint) =>
   side === "base" ? (qty * ref) / PRICE_SCALE : qty;
@@ -77,9 +103,13 @@ export function planSettlement(
   cfg: SolverConfig,
 ): Plan | null {
   const latest = t + BigInt(SETTLE_TTL_MS);
+  const floor = cfg.minPayoutLovelace ?? MIN_PAYOUT_LOVELACE;
   const candidates: Candidate[] = [];
   for (const o of orders) {
     if (o.order.expiry < latest || o.available < o.order.minFill) continue;
+    // Order data is written by strangers: terms settlement would reject, or a
+    // payout the solver would have to fund, are not worth a transaction.
+    if (!wellFormed(o.order) || !fundsOwnPayout(o, floor)) continue;
     const side: Side | null =
       sameAsset(o.order.sell, cfg.base) && sameAsset(o.order.buy, cfg.quote)
         ? "base"

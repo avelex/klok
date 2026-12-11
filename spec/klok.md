@@ -258,6 +258,7 @@ The off-chain math in `off-chain/src/klok.ts` mirrors §5 and is checked against
 | T24 | Missing treasury output | R27 | `fee_missing_treasury_fails` |
 | T25 | Reference script or foreign token pushed onto a remainder | R25 | `remainder_reference_script_fails`, `remainder_foreign_token_fails` |
 | T26 | Batch too large to fit, so orders are stuck | Solver cap below the measured maximum (§10) | benchmark in §10 |
+| T27 | Order built to drain a solver: its payout holds less ADA than the ledger minimum (`deposit = 0`, or a token the order does not sell), so the solver's wallet makes up the difference at an address the order's creator chose | None on chain: R5 allows `deposit = 0` and R28 allows the top-up. The reference solver skips orders that are not well formed, hold a token they do not sell, or leave under 2 ADA of their own for the payout | `orders that do not fund their own payout`, `skips malformed orders instead of failing the cycle` in `off-chain/src/solver.test.ts` |
 
 ## 10. Batch size
 
@@ -293,3 +294,4 @@ Memory is the binding limit. It grows faster than linearly because the withdraw 
 - A payout address that is a script expecting a specific datum cannot receive payouts, because the payout carries the order's out ref as its datum.
 - Best execution is not proven on chain. Price improvement comes from competition between solvers; the minimum price is each owner's floor.
 - One pair and one price per settlement transaction.
+- Order data is written by strangers, and a solver pays for whatever its transaction adds: the ledger minimum of a payout that does not carry its own ADA, the transaction fee, and the minimum ADA of a treasury output. The reference solver refuses orders whose payout it would have to fund (T27); it does not yet count the transaction fee or the treasury minimum in its profit check, so it can settle a very small batch at a loss.

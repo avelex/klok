@@ -2,9 +2,10 @@ import type { UTxO } from "@meshsdk/core";
 import { describe, expect, it, vi } from "vitest";
 
 import { ADA, type Asset, meetsLimit, type OrderDatum } from "./klok.js";
-import type { OpenOrder } from "./protocol.js";
+import { type OpenOrder, orderValue } from "./protocol.js";
 import {
   isLostRace,
+  MIN_PAYOUT_LOVELACE,
   parsePrice,
   planSettlement,
   type SolverConfig,
@@ -43,7 +44,7 @@ let index = 0;
 const open = (order: OrderDatum, amount = 100_000_000n): OpenOrder => ({
   utxo: { input: { txHash: "ab".repeat(32), outputIndex: index++ }, output: { address: OWNER, amount: [] } } as UTxO,
   order,
-  value: {},
+  value: orderValue(order, amount),
   available: amount,
 });
 
@@ -92,6 +93,58 @@ describe("planSettlement", () => {
     const other = open(sellAda({ buy: { policy: USD.policy, name: "00" } }));
     const expiring = open(sellAda({ expiry: 310_000n }));
     expect(planSettlement([other, expiring], 300_000n, ONE, 0n, cfg())).toBeNull();
+  });
+
+  // T27: the payout of such an order would hold less than the ledger minimum,
+  // and the builder would make up the difference from the solver's wallet.
+  describe("orders that do not fund their own payout", () => {
+    const AT_MIN = 600_000n; // every limit is at its minimum: nothing else holds the solver back
+
+    it("skips an ADA order with no deposit, however profitable the trade looks", () => {
+      const dust = open(sellAda({ deposit: 0n, minFill: 1n, maxFeeBps: 0n }), 1_850_000n);
+      expect(planSettlement([dust], AT_MIN, ONE, 0n, cfg())).toBeNull();
+    });
+
+    it("skips a deposit just under the floor and takes one at it", () => {
+      const under = open(sellAda({ deposit: MIN_PAYOUT_LOVELACE - 1n }));
+      const at = open(sellAda({ deposit: MIN_PAYOUT_LOVELACE }));
+      expect(planSettlement([under], AT_MIN, ONE, 0n, cfg())).toBeNull();
+      expect(planSettlement([at], AT_MIN, ONE, 0n, cfg())?.fills).toHaveLength(1);
+    });
+
+    it("skips a token order holding too little ADA", () => {
+      expect(planSettlement([open(sellUsd({ deposit: 0n }))], AT_MIN, ONE, 0n, cfg())).toBeNull();
+    });
+
+    it("skips an order holding a token it does not sell", () => {
+      const junk = open(sellAda());
+      junk.value[`${"55".repeat(28)}6a756e6b`] = 1n;
+      expect(planSettlement([junk], AT_MIN, ONE, 0n, cfg())).toBeNull();
+    });
+
+    it("still settles the honest orders around them", () => {
+      const dust = () => open(sellAda({ deposit: 0n, minFill: 1n, maxFeeBps: 0n }), 1_850_000n);
+      const honest = open(sellAda());
+      const plan = planSettlement([dust(), honest, dust()], AT_MIN, ONE, 0n, cfg());
+      expect(plan?.fills.map((f) => f.utxo)).toEqual([honest.utxo]);
+    });
+
+    it("honours a floor set in the config", () => {
+      const order = () => open(sellAda({ deposit: 3_000_000n }));
+      const strict: SolverConfig = { ...cfg(), minPayoutLovelace: 5_000_000n };
+      expect(planSettlement([order()], AT_MIN, ONE, 0n, strict)).toBeNull();
+      expect(planSettlement([order()], AT_MIN, ONE, 0n, cfg())?.fills).toHaveLength(1);
+    });
+  });
+
+  it("skips malformed orders instead of failing the cycle", () => {
+    const broken = [
+      open(sellAda({ priceDenom: 0n })),
+      open(sellAda({ priceStart: 0n, priceMin: 0n })),
+      open(sellAda({ maxFeeBps: 10_000n })),
+    ];
+    expect(planSettlement(broken, 300_000n, ONE, 0n, cfg())).toBeNull();
+    expect(planSettlement([...broken, open(sellAda())], 300_000n, ONE, 0n, cfg())?.fills).toHaveLength(1);
   });
 });
 
