@@ -1,7 +1,7 @@
 {
   "name": "klok-off-chain",
   "version": "0.0.0",
-  "description": "Off-chain GiftCard + contracts-library Settings bindings for klok — importable as a library",
+  "description": "klok off-chain: math, transaction builders, reference solver and contracts-library Settings bindings, importable as a library",
   "type": "module",
   "main": "./dist/index.js",
   "module": "./dist/index.js",

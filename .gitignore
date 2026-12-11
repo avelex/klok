@@ -35,3 +35,6 @@ Thumbs.db
 
 # Local devnet deployment record (reset with the devnet)
 /deployments/devnet.json
+
+# Per-wallet secrets (solver and demo mnemonics)
+.env.*.local

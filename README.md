@@ -34,7 +34,7 @@ When a component provisions a local devnet, its `dev` writes the connection deta
 
 ## On-chain: Aiken
 
-The `on-chain/` directory contains the smart contract logic written in Aiken.
+The `on-chain/` directory contains the klok validator and the test stablecoin policy, written in Aiken.
 
 ```bash
 just build-on-chain
@@ -43,7 +43,7 @@ just test-on-chain
 
 ## Off-chain: MeshJS
 
-The `off-chain/` directory contains the transaction building and submission logic written in TypeScript.
+The `off-chain/` directory contains the klok math, the transaction builders, the command line and the reference solver, written in TypeScript. `just -f off-chain/Justfile --list` shows every command.
 
 ```bash
 just build-off-chain
@@ -52,14 +52,13 @@ just test-off-chain
 
 ## contracts-library (beta)
 
-The gift card is gated by a **Settings** instance from IOG's [contracts-library](https://github.com/input-output-hk/contracts-library): while its `pause_protocol` flag is `true`, no gift card can be redeemed. The Settings validator ships precompiled in `@contracts-library/meshjs`, so it isn't in `blueprint/plutus.json`. Drive it from the off-chain component, launching Settings before creating any gift card:
+klok reads its protocol parameters (pause flag, fee rate, treasury) from a typed **Settings** instance of IOG's [contracts-library](https://github.com/input-output-hk/contracts-library). The Settings validator ships precompiled in `@contracts-library/meshjs`, so it isn't in `blueprint/plutus.json`. Drive it from the off-chain component:
 
 ```bash
-just -f off-chain/Justfile settings-init          # launch Settings (unpaused); saves settings.json
-just -f off-chain/Justfile create <name> <lovelace>
-just -f off-chain/Justfile pause                  # redeeming now fails
+just -f off-chain/Justfile deploy           # launch Settings, register settlement, publish the reference script
+just -f off-chain/Justfile pause            # settlement now fails; cancel still works
 just -f off-chain/Justfile unpause
-just -f off-chain/Justfile redeem <create-tx-hash>
+just -f off-chain/Justfile set-fee 5        # protocol fee in basis points (cap 100)
 ```
 
 The library is pre-release and not audited: its behavior and script hashes may change between v0.x versions.

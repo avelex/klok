@@ -1,12 +1,13 @@
 # On-chain component (Aiken + contracts-library, beta)
 # Part of klok
 #
-# The Settings validator the gift card reads is not built here: it ships
-# precompiled in @contracts-library/meshjs. Deploy and update it from the
-# off-chain component (from the project root):
-#   just -f off-chain/Justfile settings-init
+# The Settings validator klok reads is not built here: it ships precompiled
+# in @contracts-library/meshjs. Deploy and update it from the off-chain
+# component (from the project root):
+#   just -f off-chain/Justfile deploy
 #   just -f off-chain/Justfile pause
 #   just -f off-chain/Justfile unpause
+#   just -f off-chain/Justfile set-fee <bps>
 
 build:
     @aiken build

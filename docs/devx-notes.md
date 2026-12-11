@@ -38,3 +38,15 @@ withdrawal.plutus({ amount: 0n, script, redeemer: { data: batchRedeemer } }),
 ```
 
 `builder.scriptAddress(script, { type: "KEY", value: stakeKeyHash })` gives a script address with a stake part. Redeemer data may also be a function of the final transaction (`(tx) => …`, with `tx.input(ref)` and `tx.output(label)`), which gives output indices without a second build if the validator ever needs them.
+
+## Settings UTxO below the minimum ADA
+
+`launchParts` in `@contracts-library/meshjs` 0.2.0 locks the settings NFT with 1.5 ADA unless `minUtxoLovelace` is given. A typed Settings value that holds an address (klok's treasury) needs about 1.52 ADA, so the default build fails with `output "settings": the output holds 1500000 lovelace, less than the 1512810 it needs`. `proposeParts` and `applyParts` then copy the input's value unchanged, and a datum carrying both a current and a pending value is larger still, so the launch amount has to cover the largest datum the instance will ever hold. klok launches with 3 ADA (`SETTINGS_LOVELACE` in `off-chain/src/settings.ts`).
+
+## Propose window on a devnet
+
+`PROPOSE_TTL_MS` (180 s) suits public networks, where a block can take 20 s or more, but makes every Settings change take more than three minutes on a devnet that forges a block per second. klok's `ProtocolSettings.propose` takes `ttlMs`, the devnet test uses 20 s, and the CLI reads `PROPOSE_TTL_MS` from the environment.
+
+## Script execution budget of a settlement
+
+The settlement benchmark (`spec/klok.md` §10) runs out of memory at 24 orders well before the 16 KiB size limit (5.4 KiB at 23 orders). Memory grows faster than linearly because every order scans the outputs and every settle-spend looks up its own input. MeshJS reports the overrun clearly at build time (`the scripts need 17483997 memory and 8197592833 steps, more than the 16500000 …`), which made the limit cheap to find.
