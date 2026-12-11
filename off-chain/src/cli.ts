@@ -42,6 +42,7 @@ async function printStatus(): Promise<void> {
   console.log("");
 
   const env = loadEnv();
+  console.log(`Network: ${process.env.CARDANO_NETWORK ?? "preview"}`);
   if (!env.ok) {
     console.log("To submit transactions, set the following (see .env.example):");
     for (const key of env.missing) console.log(`  - ${key}`);
