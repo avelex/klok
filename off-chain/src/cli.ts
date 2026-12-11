@@ -118,14 +118,14 @@ async function signSubmitWait(
 }
 
 async function status(): Promise<void> {
-  console.log(`Network: ${process.env.CARDANO_NETWORK ?? "preview"}`);
+  const env = loadEnv();
+  console.log(`Network: ${env.ok ? deploymentName(env.env) : (process.env.CARDANO_NETWORK ?? "preview")}`);
   if (!hasBundledBlueprint()) {
     console.log("No blueprint bundled. Build the on-chain component first: just build-on-chain");
     return;
   }
   const { klok, testStable } = getBundledValidators();
   console.log(`Bundled blueprint: klok ${klok.length / 2} bytes, test_stable ${testStable.length / 2} bytes`);
-  const env = loadEnv();
   if (!env.ok) {
     console.log("To submit transactions, set the following (see .env.example):");
     for (const key of env.missing) console.log(`  - ${key}`);
