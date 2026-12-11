@@ -1,6 +1,6 @@
 # klok frontend
 
-A web app for klok on Cardano preprod: place an order (or a series of orders) and watch its limit fall on the auction clock, see both sides of the order book with live limits, cancel your own orders, follow the settlements solvers make, and mint test stablecoin.
+A web app for klok on Cardano preprod: place an order (or a series of orders) and see what it pays out, watch its limit move on the live order card, see every open order with its live limit, cancel your own orders, follow the settlements solvers make, and mint test stablecoin.
 
 There is no button to fill someone else's order. Orders are filled by solvers (`just solver`), at one clearing price per settlement.
 

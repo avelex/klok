@@ -20,8 +20,8 @@ import {
   type Wallet,
 } from "./chain";
 import type { Config } from "./config";
-import { Curve, type Part } from "./Curve";
-import { Dial } from "./Dial";
+import { Curve } from "./Curve";
+import { KlokMark } from "./Logo";
 import {
   amount,
   endPrice,
@@ -29,10 +29,9 @@ import {
   isAsk,
   limitNow,
   progress,
-
   short,
+  sig,
   startPrice,
-
   untilText,
 } from "./price";
 
@@ -72,7 +71,7 @@ export function App({ config }: { config: Config }) {
   if (!config.ok) {
     return (
       <main className="setup">
-        <h1 className="wordmark">klok</h1>
+        <h1 className="wordmark"><KlokMark />klok</h1>
         <h2>{config.title}</h2>
         <p>{config.detail}</p>
       </main>
@@ -90,7 +89,7 @@ function Connected({ config }: { config: Ready }) {
   if (error) {
     return (
       <main className="setup">
-        <h1 className="wordmark">klok</h1>
+        <h1 className="wordmark"><KlokMark />klok</h1>
         <h2>Cannot reach the chain</h2>
         <p>{error}</p>
       </main>
@@ -114,7 +113,6 @@ function Exchange({ config, chain }: { config: Ready; chain: Chain }) {
   const [wallet, setWallet] = useState<Wallet | null>(null);
   const [status, setStatus] = useState<Status>(null);
   const [focus, setFocus] = useState<string | null>(null);
-  const [draft, setDraft] = useState<Part[]>([]);
 
   useEffect(() => {
     if (config.demoMnemonic && browserWallets().length === 0)
@@ -147,49 +145,25 @@ function Exchange({ config, chain }: { config: Ready; chain: Chain }) {
   const asks = book.filter(isAsk).sort((a, b) => limitNow(a.order, now) - limitNow(b.order, now));
   const bids = book.filter((o) => !isAsk(o)).sort((a, b) => limitNow(b.order, now) - limitNow(a.order, now));
   const mine = wallet ? book.filter((o) => o.order.owner.hash === wallet.keyHash) : [];
-  const focused = book.find((o) => refOf(o) === focus) ?? asks[0] ?? bids[0];
-
-  const dial = focused
-    ? {
-        caption: `${isAsk(focused) ? "Selling" : "Buying ADA with"} ${amount(focused.available)} ${isAsk(focused) ? "ADA" : "tUSD"}`,
-        price: limitNow(focused.order, now),
-        from: startPrice(focused.order),
-        to: endPrice(focused.order),
-        progress: progress(focused.order, now),
-        footnote:
-          progress(focused.order, now) >= 1
-            ? `At its floor. Expires in ${untilText(Number(focused.order.expiry) - now)}.`
-            : `Reaches its floor in ${untilText(Number(focused.order.decayEnd) - now)}.`,
-      }
-    : draft[0]
-      ? {
-          caption: "Your draft order",
-          price: draft[0].start,
-          from: draft[0].start,
-          to: draft[0].end,
-          progress: 0,
-          footnote: "No open orders yet. Place the first one.",
-        }
-      : null;
+  const focused = book.find((o) => refOf(o) === focus) ?? mine[0] ?? asks[0] ?? bids[0];
+  const isMine = (o: OpenOrder) => !!wallet && o.order.owner.hash === wallet.keyHash;
 
   return (
     <div className="page">
       <header className="top">
-        <h1 className="wordmark">klok</h1>
+        <h1 className="wordmark"><KlokMark />klok</h1>
+        <span className="pill">{config.chain.kind === "yaci" ? "Local devnet" : "Cardano preprod"}</span>
+        {params?.paused && <span className="pill paused">Settlement paused</span>}
         <p className="tagline">Orders whose price falls until a solver takes them, settled in batches at one price.</p>
-        <div className="top-actions">
-          <span className="network">{config.chain.kind === "yaci" ? "Local devnet" : "Cardano preprod"}</span>
-          {params?.paused && <span className="paused">Settlement paused</span>}
-          {klok && (
-            <button
-              className="quiet"
-              onClick={() => run("Building the mint…", "Minted 1 000 tUSD.", () => klok.mintStable(1_000_000_000n))}
-            >
-              Get 1 000 test tUSD
-            </button>
-          )}
-          <WalletPicker wallet={wallet} onWallet={setWallet} config={config} provider={provider} />
-        </div>
+        {klok && (
+          <button
+            className="quiet"
+            onClick={() => run("Building the mint…", "Minted 1 000 tUSD.", () => klok.mintStable(1_000_000_000n))}
+          >
+            Get 1 000 test tUSD
+          </button>
+        )}
+        <WalletPicker wallet={wallet} onWallet={setWallet} config={config} provider={provider} />
       </header>
 
       {status && (
@@ -198,14 +172,12 @@ function Exchange({ config, chain }: { config: Ready; chain: Chain }) {
         </p>
       )}
 
-      <section className="stage">
-        <div className="clock">{dial ? <Dial {...dial} /> : <p className="dial-empty">The book is empty.</p>}</div>
+      <main className="stage">
         <OrderForm
           now={now}
           wallet={wallet}
           stableUnit={deployment.stablecoin}
           reference={feed?.[0] ? Number(feed[0].price) / 1e6 : null}
-          onDraft={setDraft}
           onPlace={(requests) =>
             run(
               "Building your order…",
@@ -214,39 +186,19 @@ function Exchange({ config, chain }: { config: Ready; chain: Chain }) {
             )
           }
         />
-      </section>
-
-      <section className="book" aria-label="Order book">
-        <BookSide title="Selling ADA" hint="Asks: lowest limit first" rows={asks} now={now} focus={focused} onFocus={setFocus} />
-        <BookSide title="Buying ADA" hint="Bids: highest limit first" rows={bids} now={now} focus={focused} onFocus={setFocus} />
-      </section>
-
-      <section className="lower">
-        <div className="mine">
-          <h2>Your orders</h2>
-          {!wallet && <p className="empty">Connect a wallet to see and cancel your orders.</p>}
-          {wallet && mine.length === 0 && <p className="empty">You have no open orders.</p>}
-          {mine.length > 0 && (
-            <ul className="rows">
-              {mine.map((o) => (
-                <li key={refOf(o)} className="row">
-                  <span>
-                    {isAsk(o) ? "Sell" : "Buy with"} {amount(o.available)} {isAsk(o) ? "ADA" : "tUSD"}
-                  </span>
-                  <span className="num">{fmt(limitNow(o.order, now))}</span>
-                  <button
-                    className="quiet"
-                    onClick={() => run("Building the cancel…", "Order cancelled; the funds are back in your wallet.", () => klok!.cancel([o.utxo]))}
-                  >
-                    Cancel
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
+        <div className="aside">
+          <Live
+            order={focused}
+            now={now}
+            mine={!!focused && isMine(focused)}
+            onCancel={() =>
+              run("Building the cancel…", "Order cancelled; the funds are back in your wallet.", () => klok!.cancel([focused!.utxo]))
+            }
+          />
+          <Book rows={[...asks, ...bids]} now={now} focus={focused} isMine={isMine} onFocus={setFocus} />
+          <Feed feed={feed} />
         </div>
-        <Feed feed={feed} />
-      </section>
+      </main>
 
       <footer className="foot">
         <p>
@@ -260,37 +212,77 @@ function Exchange({ config, chain }: { config: Ready; chain: Chain }) {
 
 const refOf = (o: OpenOrder) => `${o.utxo.input.txHash}#${o.utxo.input.outputIndex}`;
 
-function BookSide(props: {
-  title: string;
-  hint: string;
+/** The focused order: its limit right now, and how far along its decay it is. */
+function Live(props: { order: OpenOrder | undefined; now: number; mine: boolean; onCancel: () => void }) {
+  if (!props.order)
+    return (
+      <div className="live">
+        <p className="live-label">The book is empty. Place the first order.</p>
+      </div>
+    );
+  const { order: o, available } = props.order;
+  const ask = isAsk(props.order);
+  const p = progress(o, props.now);
+  return (
+    <div className="live">
+      <p className="live-label">{props.mine ? "Your order, live" : "Live order"}</p>
+      <p className="live-what">
+        {ask ? "Selling" : "Buying ADA with"} {amount(available)} {ask ? "ADA" : "tUSD"}
+      </p>
+      <p className="live-price num">{fmt(limitNow(o, props.now))}</p>
+      <p className="live-label">tUSD per ADA right now</p>
+      <div className="meter" aria-hidden="true">
+        <div style={{ width: `${(p * 100).toFixed(1)}%` }} />
+      </div>
+      <div className="live-ends">
+        <span>Started at {sig(startPrice(o))}</span>
+        <span>
+          {p >= 1
+            ? `At ${sig(endPrice(o))}. Expires in ${untilText(Number(o.expiry) - props.now)}`
+            : `${ask ? "Lowest" : "Highest"} ${sig(endPrice(o))} in ${untilText(Number(o.decayEnd) - props.now)}`}
+        </span>
+      </div>
+      {props.mine && (
+        <button className="ghost" onClick={props.onCancel}>
+          Cancel order
+        </button>
+      )}
+    </div>
+  );
+}
+
+function Book(props: {
   rows: OpenOrder[];
   now: number;
   focus: OpenOrder | undefined;
+  isMine: (o: OpenOrder) => boolean;
   onFocus: (ref: string) => void;
 }) {
   return (
-    <div className="side">
-      <h2>{props.title}</h2>
-      <p className="hint">{props.hint}</p>
+    <div className="book">
+      <h2>Everyone's orders</h2>
       {props.rows.length === 0 ? (
-        <p className="empty">No orders on this side.</p>
+        <p className="empty">No open orders.</p>
       ) : (
         <ul className="rows">
           {props.rows.map((o) => {
-            const p = progress(o.order, props.now);
+            const ask = isAsk(o);
             return (
               <li key={refOf(o)}>
                 <button
-                  className={`row book-row${props.focus && refOf(props.focus) === refOf(o) ? " focused" : ""}`}
+                  className={`book-row${props.focus && refOf(props.focus) === refOf(o) ? " focused" : ""}`}
                   onClick={() => props.onFocus(refOf(o))}
-                  aria-label={`Show this order on the clock`}
+                  aria-label="Show this order live"
                 >
-                  <span className="num">{amount(o.available)}</span>
-                  <span className="num limit">{fmt(limitNow(o.order, props.now))}</span>
-                  <span className="track" aria-hidden="true">
-                    <span className="fill" style={{ width: `${(p * 100).toFixed(1)}%` }} />
+                  <span className={`tag ${ask ? "tag-sell" : "tag-buy"}`}>{ask ? "Sell" : "Buy"}</span>
+                  <span className="what">
+                    {amount(o.available)} {ask ? "ADA" : "tUSD"}
+                    {props.isMine(o) && <span className="yours"> · yours</span>}
                   </span>
-                  <span className="when">{p >= 1 ? "at floor" : untilText(Number(o.order.decayEnd) - props.now)}</span>
+                  <span className="num limit">{fmt(limitNow(o.order, props.now))}</span>
+                  <span className="when">
+                    {progress(o.order, props.now) >= 1 ? "at end" : untilText(Number(o.order.decayEnd) - props.now)}
+                  </span>
                 </button>
               </li>
             );
@@ -304,7 +296,7 @@ function BookSide(props: {
 function Feed({ feed }: { feed: Settlement[] | null }) {
   return (
     <div className="feed">
-      <h2>Settlements</h2>
+      <h2>Settled batches</h2>
       {feed === null && <p className="empty">Loading settlements…</p>}
       {feed?.length === 0 && <p className="empty">Nothing settled yet. Solvers fill orders once their limits cover a margin.</p>}
       <ul className="rows">
@@ -313,7 +305,7 @@ function Feed({ feed }: { feed: Settlement[] | null }) {
             <div className="settlement-head">
               <span className="num big">{fmt(Number(s.price) / 1e6)}</span>
               <span>
-                {s.orders.length} order{s.orders.length === 1 ? "" : "s"} at one price, by {short(s.solver)}
+                {s.orders.length} order{s.orders.length === 1 ? "" : "s"} at one price, by <span className="nowrap">{short(s.solver)}</span>
               </span>
               <time>{new Date(s.time).toLocaleTimeString()}</time>
             </div>
@@ -373,7 +365,6 @@ function OrderForm(props: {
   stableUnit: { policy: string; name: string };
   /** The last clearing price, to start the form near the market. */
   reference: number | null;
-  onDraft: (parts: Part[]) => void;
   onPlace: (requests: OrderRequest[]) => void;
 }) {
   const [side, setSide] = useState<"sell-ada" | "sell-usd">("sell-ada");
@@ -414,7 +405,6 @@ function OrderForm(props: {
       };
     });
   }, [parts, stagger, decay, expiry, start, end, Math.floor(props.now / minute)]);
-  useEffect(() => props.onDraft(draft), [draft]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const problem = (() => {
     if (!(Number(size) > 0)) return "Enter an amount.";
@@ -424,6 +414,11 @@ function OrderForm(props: {
     if (!(Number(decay) > 0) || !(Number(expiry) > Number(decay))) return "The order must expire after its price stops moving.";
     return null;
   })();
+
+  // What the order pays out: least at the end price, most at the start price.
+  const sell = side === "sell-ada";
+  const [n, ps, pe] = [Number(size), Number(start), Number(end)];
+  const get = n > 0 && ps > 0 && pe > 0 ? (sell ? [n * pe, n * ps] : [n / pe, n / ps]) : null;
 
   const place = () => {
     const toFixed = (s: string) => BigInt(Math.round(Number(s) * 1e6));
@@ -449,7 +444,6 @@ function OrderForm(props: {
         if (!problem && props.wallet) place();
       }}
     >
-      <h2>Place an order</h2>
       <div className="sides" role="radiogroup" aria-label="Side">
         <button type="button" role="radio" aria-checked={side === "sell-ada"} onClick={() => { setSide("sell-ada"); if (props.reference) around("sell-ada", props.reference); else { setStart("1.05"); setEnd("0.90"); } }}>
           Sell ADA
@@ -458,11 +452,24 @@ function OrderForm(props: {
           Buy ADA
         </button>
       </div>
-      <div className="fields">
-        <label>
-          {side === "sell-ada" ? "ADA to sell" : "tUSD to spend"}
-          <input inputMode="decimal" value={size} onChange={(e) => setSize(e.target.value)} />
-        </label>
+      <label className="tile">
+        {sell ? "You sell" : "You spend"}
+        <span className="tile-row">
+          <input className="tile-input" inputMode="decimal" value={size} onChange={(e) => setSize(e.target.value)} />
+          <span className="tile-unit">{sell ? "ADA" : "tUSD"}</span>
+        </span>
+      </label>
+      <div className="tile">
+        You get
+        <span className="tile-row">
+          <span className="tile-value num">{get ? `${fmt(get[0], 2)} to ${fmt(get[1], 2)}` : "…"}</span>
+          <span className="tile-unit">{sell ? "tUSD" : "ADA"}</span>
+        </span>
+        {get && <span>Never less than {fmt(get[0], 2)}. The sooner a solver takes it, the more you get.</span>}
+      </div>
+      <div className="decay">
+        <p className="decay-title">Price {sell ? "falls" : "rises"} until someone takes it</p>
+        <div className="fields">
         <label>
           Start price
           <input inputMode="decimal" value={start} onChange={(e) => setStart(e.target.value)} />
@@ -475,6 +482,10 @@ function OrderForm(props: {
           Minutes to reach it
           <input inputMode="numeric" value={decay} onChange={(e) => setDecay(e.target.value)} />
         </label>
+        </div>
+        <Curve parts={draft} now={props.now} />
+      </div>
+      <div className="fields">
         <label>
           Expires after (minutes)
           <input inputMode="numeric" value={expiry} onChange={(e) => setExpiry(e.target.value)} />
@@ -490,12 +501,11 @@ function OrderForm(props: {
           </label>
         )}
       </div>
-      <p className="hint">Prices are tUSD per ADA. Solvers may take up to 0.30% in fees; you always get at least your limit.</p>
-      <Curve parts={draft} now={props.now} />
       {problem && <p className="form-problem">{problem}</p>}
       <button type="submit" className="primary" disabled={!!problem || !props.wallet}>
         {props.wallet ? (draft.length > 1 ? `Place ${draft.length} orders` : "Place order") : "Connect a wallet to place orders"}
       </button>
+      <p className="hint">Prices are tUSD per ADA. Solvers may take up to 0.30% in fees; you always get at least your limit.</p>
     </form>
   );
 }

@@ -7,13 +7,16 @@ import { sig } from "./price";
 export type Part = { decayStart: number; decayEnd: number; expiry: number; start: number; end: number };
 
 const W = 520;
-const H = 200;
+const H = 140;
 const PAD = { l: 52, r: 12, t: 14, b: 28 };
 
 export function Curve({ parts, now }: { parts: Part[]; now: number }) {
   if (parts.length === 0) return null;
   const t0 = Math.min(now, ...parts.map((p) => p.decayStart));
-  const t1 = Math.max(...parts.map((p) => p.expiry));
+  // Show twice the decay span, not the whole life: a short decay on a long
+  // expiry would otherwise be a sliver at the left edge.
+  const settled = Math.max(...parts.map((p) => p.decayEnd));
+  const t1 = Math.min(Math.max(...parts.map((p) => p.expiry)), settled + (settled - t0));
   const prices = parts.flatMap((p) => [p.start, p.end]);
   let lo = Math.min(...prices);
   let hi = Math.max(...prices);
@@ -49,7 +52,7 @@ export function Curve({ parts, now }: { parts: Part[]; now: number }) {
             [x(t0), y(p.start)],
             [x(p.decayStart), y(p.start)],
             [x(p.decayEnd), y(p.end)],
-            [x(p.expiry), y(p.end)],
+            [x(Math.min(p.expiry, t1)), y(p.end)],
           ]
             .map(([a, b]) => `${a!.toFixed(1)},${b!.toFixed(1)}`)
             .join(" ")}
