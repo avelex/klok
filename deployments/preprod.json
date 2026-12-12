@@ -2,19 +2,19 @@
   "network": "preprod",
   "settings": {
     "seedUtxo": {
-      "txHash": "9213f74526e25ba93794d98d9598ce3edac12cfa25725787b9ab3a05cb6a70e5",
-      "outputIndex": 3
+      "txHash": "72cb3f989b0f603d038392b63d7fb26bcf20e705dc2d0da6a3825ab325a6e517",
+      "outputIndex": 2
     },
     "authKeyHash": "d8089f842696f297608b544253f1860cfe2e9596940446da2463214c",
     "applyDelay": 0
   },
-  "settingsPolicyId": "17c4f740fe31bc41673f8c5ff509e32326a0395d4d62275da8c4bb21",
-  "settingsAddress": "addr_test1wqtufa6qlccmcst887x9lagfuv3jdgpet4xkyf6a4rztkggu0ven9",
-  "scriptHash": "d4f76bcf92c870fa90f3f5f1276afaf587fcd74d350422231155b4a3",
-  "orderAddress": "addr_test1wr20w670jty8p75s706lzfm2lt6c0lxhf56sgg3rz92mfgcrn7ekh",
-  "rewardAddress": "stake_test17r20w670jty8p75s706lzfm2lt6c0lxhf56sgg3rz92mfgcrmqppa",
+  "settingsPolicyId": "4ac3da96caffde4169d720334b73de175696341f1539ddb3cdfa4b72",
+  "settingsAddress": "addr_test1wp9v8k5ketlaustf6usrxjmnmct4d935ru2nnhdnehaykust7w9yr",
+  "scriptHash": "fa06249a8d77b7c6fa4226f657536383e6e1e55deebe6a925a5112c2",
+  "orderAddress": "addr_test1wraqvfy634mm03h6ggn0v46nvwp7dc09thhtu65jtfg39ss8t3zvg",
+  "rewardAddress": "stake_test17raqvfy634mm03h6ggn0v46nvwp7dc09thhtu65jtfg39ss8r06mz",
   "referenceScript": {
-    "txHash": "f408b70447eca24dbaab841da709834b5d188fea5954b59249547848465d4f39",
+    "txHash": "bcefa7840e49bc6c7c8892889d57208319539c7337d2ea71f1a3f4036424780f",
     "outputIndex": 0
   },
   "stablecoin": {

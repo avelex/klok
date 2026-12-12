@@ -56,12 +56,12 @@ The deployment record is [`deployments/preprod.json`](deployments/preprod.json).
 
 | Item | Value |
 |---|---|
-| klok script hash | [`d4f76bcf92c870fa90f3f5f1276afaf587fcd74d350422231155b4a3`](https://preprod.cardanoscan.io/script/d4f76bcf92c870fa90f3f5f1276afaf587fcd74d350422231155b4a3) |
-| Order address | [`addr_test1wr20w670jty8p75s706lzfm2lt6c0lxhf56sgg3rz92mfgcrn7ekh`](https://preprod.cardanoscan.io/address/addr_test1wr20w670jty8p75s706lzfm2lt6c0lxhf56sgg3rz92mfgcrn7ekh) |
-| Settlement credential | [`stake_test17r20w670jty8p75s706lzfm2lt6c0lxhf56sgg3rz92mfgcrmqppa`](https://preprod.cardanoscan.io/stakekey/stake_test17r20w670jty8p75s706lzfm2lt6c0lxhf56sgg3rz92mfgcrmqppa) |
-| Reference script UTxO | `f408b70447eca24dbaab841da709834b5d188fea5954b59249547848465d4f39#0` |
-| Settings address | [`addr_test1wqtufa6qlccmcst887x9lagfuv3jdgpet4xkyf6a4rztkggu0ven9`](https://preprod.cardanoscan.io/address/addr_test1wqtufa6qlccmcst887x9lagfuv3jdgpet4xkyf6a4rztkggu0ven9) |
-| Settings NFT policy ID | [`17c4f740fe31bc41673f8c5ff509e32326a0395d4d62275da8c4bb21`](https://preprod.cardanoscan.io/tokenPolicy/17c4f740fe31bc41673f8c5ff509e32326a0395d4d62275da8c4bb21) (token `settings`) |
+| klok script hash | [`fa06249a8d77b7c6fa4226f657536383e6e1e55deebe6a925a5112c2`](https://preprod.cardanoscan.io/script/fa06249a8d77b7c6fa4226f657536383e6e1e55deebe6a925a5112c2) |
+| Order address | [`addr_test1wraqvfy634mm03h6ggn0v46nvwp7dc09thhtu65jtfg39ss8t3zvg`](https://preprod.cardanoscan.io/address/addr_test1wraqvfy634mm03h6ggn0v46nvwp7dc09thhtu65jtfg39ss8t3zvg) |
+| Settlement credential | [`stake_test17raqvfy634mm03h6ggn0v46nvwp7dc09thhtu65jtfg39ss8r06mz`](https://preprod.cardanoscan.io/stakekey/stake_test17raqvfy634mm03h6ggn0v46nvwp7dc09thhtu65jtfg39ss8r06mz) |
+| Reference script UTxO | `bcefa7840e49bc6c7c8892889d57208319539c7337d2ea71f1a3f4036424780f#0` |
+| Settings address | [`addr_test1wp9v8k5ketlaustf6usrxjmnmct4d935ru2nnhdnehaykust7w9yr`](https://preprod.cardanoscan.io/address/addr_test1wp9v8k5ketlaustf6usrxjmnmct4d935ru2nnhdnehaykust7w9yr) |
+| Settings NFT policy ID | [`4ac3da96caffde4169d720334b73de175696341f1539ddb3cdfa4b72`](https://preprod.cardanoscan.io/tokenPolicy/4ac3da96caffde4169d720334b73de175696341f1539ddb3cdfa4b72) (token `settings`) |
 | Test stablecoin policy ID | [`def68337867cb4f1f95b6b811fedbfcdd7780d10a95cc072077088ea`](https://preprod.cardanoscan.io/tokenPolicy/def68337867cb4f1f95b6b811fedbfcdd7780d10a95cc072077088ea) (token `tUSD`) |
 | Protocol fee | 5 bps to the operator address |
 
@@ -71,21 +71,22 @@ Lifecycle run on preprod with the command line (prices in tUSD per ADA, near the
 
 | Step | Transaction |
 |---|---|
-| Launch Settings (unpaused, 5 bps) | [`e2e17d7878…`](https://preprod.cardanoscan.io/transaction/e2e17d787803e68141bfb467e93def6163c5c2a629e55b762a494b45095a6500) |
-| Register the settlement credential | [`b4ae2628a4…`](https://preprod.cardanoscan.io/transaction/b4ae2628a456ccdbfc9b0a6768baf9d5e871562557a353023972bf4a9d156ce3) |
-| Publish the reference script | [`f408b70447…`](https://preprod.cardanoscan.io/transaction/f408b70447eca24dbaab841da709834b5d188fea5954b59249547848465d4f39) |
-| Mint test stablecoin | [`e4b911fd20…`](https://preprod.cardanoscan.io/transaction/e4b911fd20e25be9d38adeaf3e4d19e56317ed68e82bba9842b96c2fc59bd05a) |
-| Order: sell 50 ADA, 0.130 to 0.122 | [`81aec3a975…`](https://preprod.cardanoscan.io/transaction/81aec3a9754371b83eab70d13183d1a73aecbd098f68d4b1174f270e7aa437d6) |
-| Order: buy ADA with 6 tUSD, 0.121 to 0.129 | [`04e7f0221d…`](https://preprod.cardanoscan.io/transaction/04e7f0221d4617c95d05519fda9a7ebcafe6315603bfd6a8a1a25089e95e5ebf) |
-| Settle both at one price, 0.1258 | [`72cb3f989b…`](https://preprod.cardanoscan.io/transaction/72cb3f989b0f603d038392b63d7fb26bcf20e705dc2d0da6a3825ab325a6e517) |
-| Order: sell 100 ADA | [`9151c82671…`](https://preprod.cardanoscan.io/transaction/9151c826712c024069d5c9ffc980053535c3a863394e4a9fd89d93d8a1891d0b) |
-| Partial fill: 40 of 100 ADA at 0.1258 | [`11c8792721…`](https://preprod.cardanoscan.io/transaction/11c87927217724a8be0ff99c65476cb8bc3321ef1743c28c134ba9ac283521db) |
-| Pause (propose, apply) | [`d430ad95bd…`](https://preprod.cardanoscan.io/transaction/d430ad95bd99fc860a59da0af7431bd20f84c6c5f6022b428ccd02be2a14d58b), [`79603555ed…`](https://preprod.cardanoscan.io/transaction/79603555edb07c7ba5eeabd832dbbe9a3f6cf10d3ebd15ebee63b8a2171380d2) |
+| Launch Settings (unpaused, 5 bps) | [`db4cc5aba6…`](https://preprod.cardanoscan.io/transaction/db4cc5aba617617986cb4647988d91493cfba34d6130920503cd5dcd8b080228) |
+| Register the settlement credential | [`81f4edc3d8…`](https://preprod.cardanoscan.io/transaction/81f4edc3d846a1638921445b6b6715b54f6f80076bc74fa53c464bb17f845349) |
+| Publish the reference script | [`bcefa7840e…`](https://preprod.cardanoscan.io/transaction/bcefa7840e49bc6c7c8892889d57208319539c7337d2ea71f1a3f4036424780f) |
+| Mint test stablecoin | [`ba3bdcbc47…`](https://preprod.cardanoscan.io/transaction/ba3bdcbc478059343b494ec9d34e6e5d4f2868c73b31a59112522b6ea57c82a3) |
+| Order: sell 50 ADA, 0.130 to 0.122 | [`c8961b8b7b…`](https://preprod.cardanoscan.io/transaction/c8961b8b7b53065611874ae100d7f67e0797e3b706f9e0bdc0a88b9714da9075) |
+| Order: buy ADA with 6 tUSD, 0.121 to 0.129 | [`e2ddc5a1ef…`](https://preprod.cardanoscan.io/transaction/e2ddc5a1ef040f7f39a39a48ca6d070c28153b4ec000e3c9eb3d849c11275c5a) |
+| Settle both at one price, 0.1257 | [`f39674ac64…`](https://preprod.cardanoscan.io/transaction/f39674ac64c138d80dbe999469d766fe130dea7ac342304cb293f396e8b5a551) |
+| Order: sell 100 ADA | [`b42d9fee57…`](https://preprod.cardanoscan.io/transaction/b42d9fee57c854e654e52661295a7d6fc5554dbf1366d71d57a35211333e1f16) |
+| Partial fill: 40 of 100 ADA at 0.1257 | [`b5d07646c2…`](https://preprod.cardanoscan.io/transaction/b5d07646c2293b8af7c9cc81f087bf42712af6107694c69cfcb0d6c2abaef22a) |
+| Pause (propose, apply) | [`c5af2ba0a7…`](https://preprod.cardanoscan.io/transaction/c5af2ba0a7488c22c497f2f766e6b90452c151b3ea27a8ccf74ea0ceceb962ac), [`c0a7d538da…`](https://preprod.cardanoscan.io/transaction/c0a7d538dada4ed1ddffc3b35ff7817602766b6c212c078776a260b20cc097ee) |
 | Settlement while paused | refused when building: the withdraw handler fails |
-| Cancel the remainder while paused | [`f455e48fce…`](https://preprod.cardanoscan.io/transaction/f455e48fce38f927f8251d675ce6f473cf5fd05684b2039630be83956acd0404) |
-| Unpause (propose, apply) | [`5d9d1ab78b…`](https://preprod.cardanoscan.io/transaction/5d9d1ab78bd0360febf88b319a3cf439e042cbbc5fae2e58f0f5e76e9442aa7c), [`819e6c48ff…`](https://preprod.cardanoscan.io/transaction/819e6c48ffa3daef5fc3f5dc3a2e799b53a42e95c341a9b16891a4b540a6be62) |
-| Order placed from the frontend | [`d3efb892e8…`](https://preprod.cardanoscan.io/transaction/d3efb892e8aa7f21c31742205ac65727137ad7adb6f2359ed70360111431d66c) |
-| Settled by the running solver (ticker price, 0.5% margin) at 0.1230 | [`915316f342…`](https://preprod.cardanoscan.io/transaction/915316f3428c406b2604d935b90d692cca225bef9f0d88e0c5da253f6ad43e66) |
+| Cancel the remainder while paused | [`ddce1f3c7a…`](https://preprod.cardanoscan.io/transaction/ddce1f3c7ad39c3048517d63aa969a64e4411a8162dd004fb6b4b55a504a580a) |
+| Unpause (propose, apply) | [`cf197433d4…`](https://preprod.cardanoscan.io/transaction/cf197433d44e34f9f17c8c3484d48f2d6f8d9ca405038caf89719f318386ad32), [`6e3d875546…`](https://preprod.cardanoscan.io/transaction/6e3d875546f6183fd2798031a9afabd6d281ef7b16998dcfbb67dd71a543fba6) |
+| Order placed from the frontend | [`2fc192f749…`](https://preprod.cardanoscan.io/transaction/2fc192f7490ffacfacecbd019e78ce500297dca59bf47ffa6c58179b7e70117b) |
+| Settled by the running solver (ticker price, 0.5% margin) at 0.1249 | [`1ae4a29181…`](https://preprod.cardanoscan.io/transaction/1ae4a291818f1e4d448eab6a21ab7eee832902cf6380f7854fe6c99418461cf1) |
+| Batch: two sell orders and one buy order from two owners, at one price, 0.1251 | [`d2958cb589…`](https://preprod.cardanoscan.io/transaction/d2958cb589845da3af4f796164510c091f7be25170bf46d4370069fa5c66f2d6) |
 
 ## Run it
 

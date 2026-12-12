@@ -149,7 +149,7 @@
 
 <!-- 5 Solution -->
 <section class="slide dark">
-  <h2>The price falls until a solver takes it</h2>
+  <h2>Solvers compete to settle both sides at one price</h2>
   <div class="row mid" style="grid-template-columns: 520px 1fr; align-items: center">
     <svg viewBox="0 0 520 300" width="520" height="300" aria-hidden="true">
       <line x1="44" y1="40" x2="500" y2="40" stroke="#2a3554"/><line x1="44" y1="250" x2="500" y2="250" stroke="#2a3554"/>
@@ -164,8 +164,8 @@
       <text x="110" y="284" fill="#cfd6e6" font-size="17" text-anchor="middle">decay start</text><text x="330" y="284" fill="#cfd6e6" font-size="17" text-anchor="middle">decay end</text>
     </svg>
     <ul>
-      <li>The owner sets a start price, a floor and a window.</li>
-      <li>Any solver settles both sides in one transaction, at one price.</li>
+      <li>The owner sets a start price, a floor and a window; the limit falls between them.</li>
+      <li>Any solver may settle; one transaction clears the whole batch.</li>
       <li>The validator enforces every floor; the owner can always cancel.</li>
     </ul>
   </div>
@@ -185,7 +185,7 @@
         <div class="tile"><b>21</b><span>orders per settlement, measured</span></div>
         <div class="tile"><b>4</b><span>contracts-library modules: settings, authorization, withdraw_zero, vesting</span></div>
       </div>
-      <p class="note">One Aiken validator. <code>just test</code> runs the full lifecycle on a devnet. Solvers set their own margin; the lowest fills first. The three-order batch shown: <a href="https://preprod.cardanoscan.io/transaction/185c04cf80a24c90e31ce49322d55707b2c53528027142ec2714fa6fabea0765">tx 185c04cf…0765</a>.</p>
+      <p class="note">One Aiken validator. <code>just test</code> runs the full lifecycle on a devnet. Solvers set their own margin; the lowest fills first. The three-order batch shown: <a href="https://preprod.cardanoscan.io/transaction/d2958cb589845da3af4f796164510c091f7be25170bf46d4370069fa5c66f2d6">tx d2958cb5…f2d6</a>.</p>
     </div>
   </div>
   <span class="page">6</span>
