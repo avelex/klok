@@ -146,9 +146,9 @@ The network is one line in [`.env`](.env): `CARDANO_NETWORK=preprod`. With `INDE
 
 ## Tests
 
-- `on-chain`: 79 Aiken tests, 4 of them property tests (the limit never rises, stays within its bounds, the payout is never below the exact amount owed, a partial fill conserves value). Every threat in the specification names the test that exercises it.
+- `on-chain`: 84 Aiken tests, 4 of them property tests (the limit never rises, stays within its bounds, the payout is never below the exact amount owed, a partial fill conserves value). Every threat in the specification names the test that exercises it.
 - `off-chain`: unit tests that reproduce the Aiken vectors number for number, datum round trips, builder term checks, settlement outputs and the solver's decisions; and `klok.integration.test.ts`, which runs on a devnet: launch Settings, register settlement, orders on both sides, a batch at one price, a partial fill, pause (settlement refused, cancel accepted), unpause, cancel, and a stranger's cancel refused.
-- Batch size: up to 23 orders per settlement before the memory limit; the reference solver caps at 10 (`spec/klok.md` §10).
+- Batch size: up to 21 orders per settlement before the memory limit; the reference solver caps at 10 (`spec/klok.md` §10).
 
 ## Repository layout
 
@@ -171,7 +171,7 @@ docs/          Tooling notes
 
 ## Known limits
 
-- One pair and one price per settlement; up to 23 orders per transaction.
+- One pair and one price per settlement; up to 21 orders per transaction.
 - Orders sit at the bare script address, so ADA in an order is not delegated.
 - An order with a malformed datum can be neither settled nor cancelled: creation is not validated on chain, and the builders refuse malformed terms.
 - A payout address that is a script expecting a particular datum cannot receive payouts, because the payout carries the order's out ref as its datum.

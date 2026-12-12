@@ -38,14 +38,13 @@ pub fn rate(sell: Asset, buy: Asset, clearing: Clearing) -> Option<(Int, Int)> {
 /// The rate net of the order's maximum fee is no worse than its limit at `t`
 /// (R20).
 pub fn meets_limit(datum: OrderDatum, r_n: Int, r_d: Int, t: Int) -> Bool {
-  let current =
-    limit(
-      datum.price_start,
-      datum.price_min,
-      datum.decay_start,
-      datum.decay_end,
-      t,
-    )
+  let current = limit(
+    datum.price_start,
+    datum.price_min,
+    datum.decay_start,
+    datum.decay_end,
+    t,
+  )
   r_n * ( bps - datum.max_fee_bps ) * datum.price_denom >= current * r_d * bps
 }
 
@@ -71,7 +70,13 @@ test limit_before_window_is_start() {
 }
 
 test limit_after_window_is_min() {
-  limit(1050, 900, 1000, 2000, 2000) == 900 && limit(1050, 900, 1000, 2000, 9999) == 900
+  limit(1050, 900, 1000, 2000, 2000) == 900 && limit(
+    1050,
+    900,
+    1000,
+    2000,
+    9999,
+  ) == 900
 }
 
 test limit_midway() {
@@ -133,7 +138,14 @@ fn curve_fuzzer() -> Fuzzer<(Int, Int, Int, Int, Int, Int)> {
   let window <- fuzz.and_then(fuzz.int_between(-10, 1_000_000))
   let t1 <- fuzz.and_then(fuzz.int_between(-10, 3_000_000))
   let gap <- fuzz.map(fuzz.int_between(0, 1_000_000))
-  (price_min + spread, price_min, decay_start, decay_start + window, t1, t1 + gap)
+  (
+    price_min + spread,
+    price_min,
+    decay_start,
+    decay_start + window,
+    t1,
+    t1 + gap,
+  )
 }
 
 test prop_limit_never_rises(c via curve_fuzzer()) {

@@ -180,9 +180,9 @@
     <img class="shot" src="app.png" alt="The klok web app on preprod: order form, live order, order book and settled batches" />
     <div style="display:grid; gap:20px">
       <div class="tiles two">
-        <div class="tile"><b>79</b><span>on-chain tests, 4 of them property tests</span></div>
+        <div class="tile"><b>84</b><span>on-chain tests, 4 of them property tests</span></div>
         <div class="tile"><b>27</b><span>threats in the spec, each with a named test</span></div>
-        <div class="tile"><b>23</b><span>orders per settlement, measured</span></div>
+        <div class="tile"><b>21</b><span>orders per settlement, measured</span></div>
         <div class="tile"><b>4</b><span>contracts-library modules: settings, authorization, withdraw_zero, vesting</span></div>
       </div>
       <p class="note">One Aiken validator. <code>just test</code> runs the full lifecycle on a devnet. Solvers set their own margin; the lowest fills first. The three-order batch shown: <a href="https://preprod.cardanoscan.io/transaction/185c04cf80a24c90e31ce49322d55707b2c53528027142ec2714fa6fabea0765">tx 185c04cf…0765</a>.</p>
@@ -336,7 +336,7 @@
     <tr><td>A solver's inventory is at risk</td><td>USDCx redeems to USDC in hours: small inventory and an order size cap at the start</td></tr>
     <tr><td>A solver hedges, then loses the race</td><td>The losing transaction is rejected in phase 1 and pays no fee; hedge after confirmation</td></tr>
     <tr><td>The chain provider's clock lags</td><td>The reference solver reads block time: it fills late, never early, and owners gain</td></tr>
-    <tr><td>Batch size is bounded</td><td>23 orders per settlement measured; the reference solver caps at 10</td></tr>
+    <tr><td>Batch size is bounded</td><td>21 orders per settlement measured; the reference solver caps at 10</td></tr>
     <tr><td>klok and contracts-library are unaudited</td><td>Versions are pinned; the fee stays at zero on mainnet until an audit</td></tr>
     <tr><td>Legal status of fees and the own solver</td><td>Legal scoping before the fee is switched on; orders stay under their owners' control</td></tr>
     <tr><td>The market is shrinking</td><td>TVL fell from $200 M to $38 M in a year; liquidity on demand needs no TVL, but revenue scales with volume</td></tr>

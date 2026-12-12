@@ -49,7 +49,7 @@ withdrawal.plutus({ amount: 0n, script, redeemer: { data: batchRedeemer } }),
 
 ## Script execution budget of a settlement
 
-The settlement benchmark (`spec/klok.md` §10) runs out of memory at 24 orders well before the 16 KiB size limit (5.4 KiB at 23 orders). Memory grows faster than linearly because every order scans the outputs and every settle-spend looks up its own input. MeshJS reports the overrun clearly at build time (`the scripts need 17483997 memory and 8197592833 steps, more than the 16500000 …`), which made the limit cheap to find.
+The settlement benchmark (`spec/klok.md` §10) runs out of memory at 22 orders well before the 16 KiB size limit (5.1 KiB at 21 orders). Memory grows faster than linearly because every order scans the outputs and every settle-spend looks up its own input. MeshJS reports the overrun clearly at build time (`the scripts need 16787172 memory and 7607779082 steps, more than the 16500000 …`), which made the limit cheap to find.
 
 ## Provider errors hidden in Node
 

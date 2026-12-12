@@ -5,8 +5,7 @@ use cardano/address.{Address, Credential, Script, VerificationKey}
 use cardano/assets.{AssetName, PolicyId, from_lovelace}
 use cardano/certificate.{Certificate, RegisterCredential, UnregisterCredential}
 use cardano/transaction.{
-  InlineDatum, Input, NoDatum, Output, OutputReference, Transaction,
-  placeholder,
+  InlineDatum, Input, NoDatum, Output, OutputReference, Transaction, placeholder,
 }
 use contracts_library/withdraw_zero
 use klok/curve
@@ -86,6 +85,11 @@ fn plain(to: Address, value: assets.Assets) -> Output {
   Output { address: to, value, datum: NoDatum, reference_script: None }
 }
 
+/// `output` holding one more token, of a kind no order here trades.
+fn with_junk(output: Output) -> Output {
+  Output { ..output, value: output.value |> assets.add(usd_policy, "junk", 1) }
+}
+
 fn whole_payout(usd: Int) -> Output {
   payout(
     out_ref(0),
@@ -150,12 +154,11 @@ test cancel_by_key_owner() {
 
 test cancel_by_script_owner() {
   let order = OrderDatum { ..sell_ada(), owner: Script(owner_script) }
-  let tx =
-    Transaction {
-      ..placeholder,
-      inputs: [order_input(0, order, order_value(order, sell_amount))],
-      withdrawals: [Pair(Script(owner_script), 0)],
-    }
+  let tx = Transaction {
+    ..placeholder,
+    inputs: [order_input(0, order, order_value(order, sell_amount))],
+    withdrawals: [Pair(Script(owner_script), 0)],
+  }
   run_spend(order, Cancel, tx)
 }
 
@@ -169,11 +172,10 @@ test cancel_by_script_owner_not_running_fails() fail {
 }
 
 test cancel_while_paused() {
-  let tx =
-    Transaction {
-      ..cancel_tx(owner_key),
-      reference_inputs: [settings_input(params(True, 0))],
-    }
+  let tx = Transaction {
+    ..cancel_tx(owner_key),
+    reference_inputs: [settings_input(params(True, 0))],
+  }
   run_spend(sell_ada(), Cancel, tx)
 }
 
@@ -244,7 +246,10 @@ test settle_while_paused_fails() fail {
 }
 
 test settle_without_settings_fails() fail {
-  run_batch(ada_usd(1, 1), Transaction { ..whole_fill_tx(), reference_inputs: [] })
+  run_batch(
+    ada_usd(1, 1),
+    Transaction { ..whole_fill_tx(), reference_inputs: [] },
+  )
 }
 
 test settle_forged_settings_fails() fail {
@@ -281,7 +286,10 @@ test settle_rising_limit_fails() fail {
 }
 
 test settle_zero_denominator_fails() fail {
-  run_batch(ada_usd(1, 1), with_order(OrderDatum { ..sell_ada(), price_denom: 0 }))
+  run_batch(
+    ada_usd(1, 1),
+    with_order(OrderDatum { ..sell_ada(), price_denom: 0 }),
+  )
 }
 
 test settle_zero_min_price_fails() fail {
@@ -349,7 +357,10 @@ test settle_price_below_limit_fails() fail {
   // At t = 0 the limit is 1.05; 1.00 net of 0.30% is below it.
   run_batch(
     ada_usd(1, 1),
-    Transaction { ..whole_fill_tx(), validity_range: fixtures.validity(0, 60_000) },
+    Transaction {
+      ..whole_fill_tx(),
+      validity_range: fixtures.validity(0, 60_000),
+    },
   )
 }
 
@@ -404,7 +415,10 @@ test settle_payout_wrong_address_fails() fail {
   let p = whole_payout(owed_whole)
   run_batch(
     ada_usd(1, 1),
-    Transaction { ..whole_fill_tx(), outputs: [Output { ..p, address: solver_address() }] },
+    Transaction {
+      ..whole_fill_tx(),
+      outputs: [Output { ..p, address: solver_address() }],
+    },
   )
 }
 
@@ -428,10 +442,14 @@ test settle_whole_fill_keeps_deposit_fails() fail {
 
 test settle_whole_fill_keeps_leftover_token_fails() fail {
   // The order also held a stray token; the payout must return it.
-  let value = order_value(sell_ada(), sell_amount) |> assets.add(usd_policy, "junk", 1)
+  let value = order_value(sell_ada(), sell_amount)
+    |> assets.add(usd_policy, "junk", 1)
   run_batch(
     ada_usd(1, 1),
-    Transaction { ..whole_fill_tx(), inputs: [order_input(0, sell_ada(), value)] },
+    Transaction {
+      ..whole_fill_tx(),
+      inputs: [order_input(0, sell_ada(), value)],
+    },
   )
 }
 
@@ -440,23 +458,25 @@ test settle_extra_order_without_payout_fails() fail {
     ada_usd(1, 1),
     Transaction {
       ..whole_fill_tx(),
-      inputs: [ada_order_input(0), order_input(1, sell_usd(), order_value(sell_usd(), sell_amount))],
+      inputs: [
+        ada_order_input(0),
+        order_input(1, sell_usd(), order_value(sell_usd(), sell_amount)),
+      ],
     },
   )
 }
 
 test settle_foreign_datum_fails() fail {
   let junk: Data = 42
-  let foreign =
-    Input {
-      output_reference: out_ref(1),
-      output: Output {
-        address: klok_address(),
-        value: from_lovelace(5_000_000),
-        datum: InlineDatum(junk),
-        reference_script: None,
-      },
-    }
+  let foreign = Input {
+    output_reference: out_ref(1),
+    output: Output {
+      address: klok_address(),
+      value: from_lovelace(5_000_000),
+      datum: InlineDatum(junk),
+      reference_script: None,
+    },
+  }
   run_batch(
     ada_usd(1, 1),
     Transaction { ..whole_fill_tx(), inputs: [ada_order_input(0), foreign] },
@@ -476,26 +496,24 @@ test settle_one_payout_two_orders_fails() fail {
 
 test settle_two_identical_orders() {
   let pay = from_lovelace(deposit) |> assets.merge(usd_value(owed_whole))
-  let tx =
-    settle_tx(
-      [ada_order_input(0), ada_order_input(1)],
-      [
-        payout(out_ref(0), owner_address(), pay),
-        payout(out_ref(1), owner_address(), pay),
-      ],
-      t_mid,
-      params(False, 0),
-    )
+  let tx = settle_tx(
+    [ada_order_input(0), ada_order_input(1)],
+    [
+      payout(out_ref(0), owner_address(), pay),
+      payout(out_ref(1), owner_address(), pay),
+    ],
+    t_mid,
+    params(False, 0),
+  )
   run_batch(ada_usd(1, 1), tx)
 }
 
 test settle_ignores_non_klok_inputs() {
   let tx = whole_fill_tx()
-  let wallet =
-    Input {
-      output_reference: out_ref(7),
-      output: plain(solver_address(), usd_value(owed_whole)),
-    }
+  let wallet = Input {
+    output_reference: out_ref(7),
+    output: plain(solver_address(), usd_value(owed_whole)),
+  }
   run_batch(ada_usd(1, 1), Transaction { ..tx, inputs: [wallet, ..tx.inputs] })
 }
 
@@ -521,16 +539,17 @@ test partial_without_back_reference_fails() fail {
   let datum: Data = sell_ada()
   run_batch(
     ada_usd(1, 1),
-    partial_fill_tx(Output { ..faithful_remainder(), datum: InlineDatum(datum) }),
+    partial_fill_tx(
+      Output { ..faithful_remainder(), datum: InlineDatum(datum) },
+    ),
   )
 }
 
 test partial_changed_stake_fails() fail {
-  let staked =
-    Address {
-      ..klok_address(),
-      stake_credential: Some(address.Inline(VerificationKey(owner_key))),
-    }
+  let staked = Address {
+    ..klok_address(),
+    stake_credential: Some(address.Inline(VerificationKey(owner_key))),
+  }
   run_batch(
     ada_usd(1, 1),
     partial_fill_tx(Output { ..faithful_remainder(), address: staked }),
@@ -588,33 +607,31 @@ test partial_zero_fill_fails() fail {
 
 test partial_dust_remainder_fails() fail {
   // 9 ADA left, below the 10 ADA minimum fill.
-  let tx =
-    settle_tx(
-      [ada_order_input(0)],
-      [
-        payout(out_ref(0), owner_address(), usd_value(988_027_000)),
-        remainder(sell_ada(), out_ref(0), order_value(sell_ada(), 9_000_000)),
-      ],
-      t_mid,
-      params(False, 0),
-    )
+  let tx = settle_tx(
+    [ada_order_input(0)],
+    [
+      payout(out_ref(0), owner_address(), usd_value(988_027_000)),
+      remainder(sell_ada(), out_ref(0), order_value(sell_ada(), 9_000_000)),
+    ],
+    t_mid,
+    params(False, 0),
+  )
   run_batch(ada_usd(1, 1), tx)
 }
 
 test partial_one_remainder_two_orders_fails() fail {
   // Two identical orders, each with a payout, but only the first has a
   // remainder: the second counts as a whole fill and its payout is short.
-  let tx =
-    settle_tx(
-      [ada_order_input(0), ada_order_input(1)],
-      [
-        payout(out_ref(0), owner_address(), usd_value(398_800_000)),
-        payout(out_ref(1), owner_address(), usd_value(398_800_000)),
-        faithful_remainder(),
-      ],
-      t_mid,
-      params(False, 0),
-    )
+  let tx = settle_tx(
+    [ada_order_input(0), ada_order_input(1)],
+    [
+      payout(out_ref(0), owner_address(), usd_value(398_800_000)),
+      payout(out_ref(1), owner_address(), usd_value(398_800_000)),
+      faithful_remainder(),
+    ],
+    t_mid,
+    params(False, 0),
+  )
   run_batch(ada_usd(1, 1), tx)
 }
 
@@ -656,6 +673,19 @@ test fee_with_datum_does_not_count() fail {
   )
 }
 
+test fee_with_foreign_token_does_not_count() fail {
+  let tx = with_fee(
+    whole_fill_tx(),
+    5,
+    from_lovelace(1_000_000) |> assets.merge(usd_value(500_000)),
+  )
+  expect [fee_out, ..rest] = tx.outputs
+  run_batch(
+    ada_usd(1, 1),
+    Transaction { ..tx, outputs: [with_junk(fee_out), ..rest] },
+  )
+}
+
 test fee_missing_treasury_fails() fail {
   run_batch(
     ada_usd(1, 1),
@@ -667,11 +697,17 @@ test fee_missing_treasury_fails() fail {
 }
 
 test fee_rate_above_cap_fails() fail {
-  run_batch(ada_usd(1, 1), with_fee(whole_fill_tx(), 101, usd_value(10_100_000)))
+  run_batch(
+    ada_usd(1, 1),
+    with_fee(whole_fill_tx(), 101, usd_value(10_100_000)),
+  )
 }
 
 test fee_at_cap() {
-  run_batch(ada_usd(1, 1), with_fee(whole_fill_tx(), 100, usd_value(10_000_000)))
+  run_batch(
+    ada_usd(1, 1),
+    with_fee(whole_fill_tx(), 100, usd_value(10_000_000)),
+  )
 }
 
 test fee_zero_rate_needs_no_output() {
@@ -683,7 +719,9 @@ test fee_zero_rate_needs_no_output() {
 test remainder_reference_script_fails() fail {
   run_batch(
     ada_usd(1, 1),
-    partial_fill_tx(Output { ..faithful_remainder(), reference_script: Some(klok_hash) }),
+    partial_fill_tx(
+      Output { ..faithful_remainder(), reference_script: Some(klok_hash) },
+    ),
   )
 }
 
@@ -697,22 +735,66 @@ test remainder_foreign_token_fails() fail {
   )
 }
 
+test payout_foreign_token_fails() fail {
+  // Partial fill: the owner's own ADA would carry the junk's ledger minimum.
+  let tx = partial_fill_tx(faithful_remainder())
+  expect [pay, ..rest] = tx.outputs
+  run_batch(
+    ada_usd(1, 1),
+    Transaction { ..tx, outputs: [with_junk(pay), ..rest] },
+  )
+}
+
+test whole_payout_foreign_token_fails() fail {
+  run_batch(
+    ada_usd(1, 1),
+    Transaction {
+      ..whole_fill_tx(),
+      outputs: [with_junk(whole_payout(owed_whole))],
+    },
+  )
+}
+
+test whole_payout_reference_script_fails() fail {
+  let p = whole_payout(owed_whole)
+  run_batch(
+    ada_usd(1, 1),
+    Transaction {
+      ..whole_fill_tx(),
+      outputs: [Output { ..p, reference_script: Some(klok_hash) }],
+    },
+  )
+}
+
+test whole_payout_returns_leftover_token() {
+  // The order itself held the stray token, so the payout must return it.
+  let value = order_value(sell_ada(), sell_amount)
+    |> assets.add(usd_policy, "junk", 1)
+  run_batch(
+    ada_usd(1, 1),
+    Transaction {
+      ..whole_fill_tx(),
+      inputs: [order_input(0, sell_ada(), value)],
+      outputs: [with_junk(whole_payout(owed_whole))],
+    },
+  )
+}
+
 test ada_top_up_passes() {
   let rem = faithful_remainder()
-  let tx =
-    settle_tx(
-      [ada_order_input(0)],
-      [
-        payout(
-          out_ref(0),
-          owner_address(),
-          from_lovelace(1_500_000) |> assets.merge(usd_value(398_800_000)),
-        ),
-        Output { ..rem, value: rem.value |> assets.add("", "", 1_000_000) },
-      ],
-      t_mid,
-      params(False, 0),
-    )
+  let tx = settle_tx(
+    [ada_order_input(0)],
+    [
+      payout(
+        out_ref(0),
+        owner_address(),
+        from_lovelace(1_500_000) |> assets.merge(usd_value(398_800_000)),
+      ),
+      Output { ..rem, value: rem.value |> assets.add("", "", 1_000_000) },
+    ],
+    t_mid,
+    params(False, 0),
+  )
   run_batch(ada_usd(1, 1), tx)
 }
 
@@ -745,11 +827,10 @@ test two_sided_underpaid_fails() fail {
 }
 
 test two_sided_foreign_pair_fails() fail {
-  let eur =
-    OrderDatum {
-      ..sell_usd(),
-      sell: Asset { policy: usd_policy, name: "tEUR" },
-    }
+  let eur = OrderDatum {
+    ..sell_usd(),
+    sell: Asset { policy: usd_policy, name: "tEUR" },
+  }
   let tx = two_sided_tx(owed_whole, 997_000_000)
   run_batch(
     ada_usd(1, 1),
@@ -782,18 +863,20 @@ fn fill_fuzzer() -> Fuzzer<Int> {
 
 test prop_partial_fill_conserves(f via fill_fuzzer()) {
   // Sold plus remaining equals the original amount; the deposit is unchanged.
-  let rem =
-    remainder(sell_ada(), out_ref(0), order_value(sell_ada(), sell_amount - f))
-  let tx =
-    settle_tx(
-      [ada_order_input(0)],
-      [
-        payout(out_ref(0), owner_address(), usd_value(curve.owed(f, 1, 1, 30))),
-        rem,
-      ],
-      t_mid,
-      params(False, 0),
-    )
+  let rem = remainder(
+    sell_ada(),
+    out_ref(0),
+    order_value(sell_ada(), sell_amount - f),
+  )
+  let tx = settle_tx(
+    [ada_order_input(0)],
+    [
+      payout(out_ref(0), owner_address(), usd_value(curve.owed(f, 1, 1, 30))),
+      rem,
+    ],
+    t_mid,
+    params(False, 0),
+  )
   let remaining = settle.available(rem.value, sell_ada())
   and {
     run_batch(ada_usd(1, 1), tx),

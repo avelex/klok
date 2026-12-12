@@ -5,8 +5,7 @@ use aiken/interval.{Finite, Interval, IntervalBound}
 use cardano/address.{Address, Script, from_script, from_verification_key}
 use cardano/assets.{Assets, from_asset, from_lovelace}
 use cardano/transaction.{
-  InlineDatum, Input, NoDatum, Output, OutputReference, Transaction,
-  placeholder,
+  InlineDatum, Input, NoDatum, Output, OutputReference, Transaction, placeholder,
 }
 use contracts_library/settings/types.{SettingsDatum} as settings_types
 use klok/types.{Asset, Clearing, KlokParams, OrderDatum, ProtocolSettings}
@@ -144,7 +143,11 @@ pub fn payout(ref: OutputReference, to: Address, value: Assets) -> Output {
 }
 
 /// The remainder of `order` spent at `ref`.
-pub fn remainder(order: OrderDatum, ref: OutputReference, value: Assets) -> Output {
+pub fn remainder(
+  order: OrderDatum,
+  ref: OutputReference,
+  value: Assets,
+) -> Output {
   let next: Data = OrderDatum { ..order, prev_input: Some(ref) }
   Output {
     address: klok_address(),
@@ -155,12 +158,7 @@ pub fn remainder(order: OrderDatum, ref: OutputReference, value: Assets) -> Outp
 }
 
 pub fn treasury_output(value: Assets) -> Output {
-  Output {
-    address: treasury(),
-    value,
-    datum: NoDatum,
-    reference_script: None,
-  }
+  Output { address: treasury(), value, datum: NoDatum, reference_script: None }
 }
 
 pub fn params(paused: Bool, fee_bps: Int) -> KlokParams {
@@ -176,7 +174,9 @@ pub fn settings_input(params: KlokParams) -> Input {
       address: from_script(settings_policy),
       value: from_lovelace(2_000_000)
         |> assets.add(settings_policy, settings_name, 1),
-      datum: InlineDatum(SettingsDatum { current, next: None, next_apply: None }),
+      datum: InlineDatum(
+        SettingsDatum { current, next: None, next_apply: None },
+      ),
       reference_script: None,
     },
   }
@@ -199,7 +199,10 @@ pub fn ada_usd(num: Int, den: Int) -> Clearing {
 pub fn validity(from: Int, until: Int) -> Interval {
   Interval {
     lower_bound: IntervalBound { bound_type: Finite(from), is_inclusive: True },
-    upper_bound: IntervalBound { bound_type: Finite(until), is_inclusive: False },
+    upper_bound: IntervalBound {
+      bound_type: Finite(until),
+      is_inclusive: False,
+    },
   }
 }
 
@@ -213,8 +216,8 @@ pub fn settle_tx(
 ) -> Transaction {
   Transaction {
     ..placeholder,
-    inputs: inputs,
-    outputs: outputs,
+    inputs,
+    outputs,
     reference_inputs: [settings_input(params)],
     withdrawals: [Pair(Script(klok_hash), 0)],
     validity_range: validity(t, t + 60_000),

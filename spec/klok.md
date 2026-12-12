@@ -158,9 +158,9 @@ The solver fee is whatever is left inside `max_fee_bps` after the protocol fee. 
 - **R23 Fill amount.** With a remainder, `f = quantity(input, sell) - quantity(remainder, sell)`. Without one, the order is filled whole and `f = available(input)`.
 - **R24 Minimum fill.** `f >= min_fill` (so `f > 0`). With a remainder, `available(remainder) >= min_fill`.
 - **R25 Remainder value and hygiene.** The remainder holds at least the input value minus `f` of the sell asset, only ADA and the sell asset, an inline datum and no reference script. An order holding any other token can therefore only be filled whole.
-- **R26 Payout value.** The payout holds at least `owed(f)` of the buy asset. At a whole fill it also holds the input value minus `f` of the sell asset: the deposit and everything else the order held that was not sold.
-- **R27 Protocol fee.** For each asset `a`, the outputs at `treasury` that carry no datum hold, in total, at least the sum of `fee(f)` over the orders buying `a`. With `fee_bps = 0` every sum is zero and no treasury output is needed. A transaction can withdraw from the klok credential only once, so treasury outputs are never counted twice.
-- **R28 Top-ups.** Every value check is "at least": a solver may add ADA to a payout or a remainder to meet the ledger minimum.
+- **R26 Payout value and hygiene.** The payout holds at least `owed(f)` of the buy asset. At a whole fill it also holds the input value minus `f` of the sell asset: the deposit and everything else the order held that was not sold. It holds only ADA and those assets, and no reference script: a token pushed onto a payout would have its ledger minimum paid from the owner's own ADA, for good if the owner cannot burn it.
+- **R27 Protocol fee.** For each asset `a`, the outputs at `treasury` that carry no datum, no reference script and only ADA and assets a fee is due in hold, in total, at least the sum of `fee(f)` over the orders buying `a`. With `fee_bps = 0` every sum is zero and no treasury output is needed. A transaction can withdraw from the klok credential only once, so treasury outputs are never counted twice.
+- **R28 Top-ups.** Every quantity check is "at least": a solver may add ADA to a payout, a remainder or a treasury output to meet the ledger minimum. It may add no other asset (R25–R27).
 
 ## 7. Transactions
 
@@ -256,7 +256,7 @@ The off-chain math in `off-chain/src/klok.ts` mirrors §5 and is checked against
 | T22 | Zero fill or dust remainder | R24 | `partial_zero_fill_fails`, `partial_dust_remainder_fails` |
 | T23 | One remainder claimed by two identical orders | R22 | `partial_one_remainder_two_orders_fails` |
 | T24 | Missing treasury output | R27 | `fee_missing_treasury_fails` |
-| T25 | Reference script or foreign token pushed onto a remainder | R25 | `remainder_reference_script_fails`, `remainder_foreign_token_fails` |
+| T25 | Reference script or foreign token pushed onto a remainder, a payout or a treasury output; on a payout the owner's own ADA would carry its ledger minimum | R25, R26, R27 | `remainder_reference_script_fails`, `remainder_foreign_token_fails`, `payout_foreign_token_fails`, `whole_payout_foreign_token_fails`, `whole_payout_reference_script_fails`, `fee_with_foreign_token_does_not_count` |
 | T26 | Batch too large to fit, so orders are stuck | Solver cap below the measured maximum (§10) | `never exceeds the batch cap` in `off-chain/src/solver.test.ts`; benchmark in §10 |
 | T27 | Order built to drain a solver: its payout holds less ADA than the ledger minimum (`deposit = 0`, or a token the order does not sell), so the solver's wallet makes up the difference at an address the order's creator chose | None on chain: R5 allows `deposit = 0` and R28 allows the top-up. The reference solver skips orders that are not well formed, hold a token they do not sell, or leave under 2 ADA of their own for the payout | `orders that do not fund their own payout`, `skips malformed orders instead of failing the cycle` in `off-chain/src/solver.test.ts` |
 
@@ -266,13 +266,13 @@ Measured on a Yaci DevKit devnet with `just -f off-chain/Justfile benchmark <siz
 
 | Orders | Size (bytes) | Memory | CPU steps |
 |---:|---:|---:|---:|
-| 2 | 1 037 | 1 159 799 | 429 460 362 |
-| 5 | 1 657 | 2 695 442 | 1 051 975 572 |
-| 10 | 2 703 | 5 739 327 | 2 396 010 102 |
-| 15 | 3 755 | 9 451 722 | 4 162 563 262 |
-| 20 | 4 809 | 13 727 777 | 6 285 998 127 |
-| 23 (largest passing) | 5 440 | 16 487 636 | 7 683 578 583 |
-| 24 | — | 17 483 997 | 8 197 592 833 (over the memory limit) |
+| 2 | 1 121 | 1 371 024 | 496 523 698 |
+| 5 | 1 741 | 3 051 894 | 1 163 748 727 |
+| 10 | 2 789 | 6 379 764 | 2 608 554 392 |
+| 15 | 3 837 | 10 229 354 | 4 383 986 992 |
+| 20 | 4 893 | 14 810 364 | 6 621 320 377 |
+| 21 (largest passing) | 5 103 | 15 786 656 | 7 106 887 000 |
+| 22 | — | 16 787 172 | 7 607 779 082 (over the memory limit) |
 
 Memory is the binding limit. It grows faster than linearly because the withdraw handler scans the outputs for every order and every settle-spend looks up its own input. The reference solver's default cap is 10 orders, which leaves room for partial fills (one more output per order) and two-sided batches. Switching output lookup to redeemer-supplied indices would raise the maximum; it is not needed at this cap.
 
@@ -281,7 +281,7 @@ Memory is the binding limit. It grows faster than linearly because the withdraw 
 | Party | Trusted for | Cannot do |
 |---|---|---|
 | Operator (Settings key) | Pausing settlement; setting `fee_bps` up to 1%; choosing the treasury address | Take order funds; stop or delay a cancel; raise the fee above the cap; change any order's limit or payout bound |
-| Solver | Nothing. Chooses the clearing price within every limit, the batch content and the fill sizes | Pay below a limit; keep a deposit or unsold value; skip the protocol fee; settle an expired order |
+| Solver | Nothing. Chooses the clearing price within every limit, the batch content and the fill sizes | Pay below a limit; keep a deposit or unsold value; push a foreign token onto a payout; skip the protocol fee; settle an expired order |
 | Owner | Writing a well-formed datum (the builder checks it) | Affect other owners' orders |
 | Block producer | Ordering and including transactions | Make a settlement pay below a limit; a producer that is also a solver may order its own settlement first |
 | Chain indexer / provider | Liveness of order discovery | Change what the validator accepts |
