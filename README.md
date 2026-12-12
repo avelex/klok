@@ -23,12 +23,7 @@ A $100 000 swap from ADA into a stablecoin loses 15% to 25% on the best aggregat
 3. **Settle.** A solver spends any number of orders of one pair and runs the klok script as a zero withdrawal with one clearing price. For every order the validator checks the limit at the transaction's validity start, the payout (tagged with the order's out ref), any remainder of a partial fill (same address, same terms, pointing back at the input) and the protocol fee to the treasury.
 4. **Cancel.** The owner can always take the order back, whether settlement is paused or not.
 
-```
-order UTxO ──spend(Settle)──┐
-order UTxO ──spend(Settle)──┤   withdraw 0 (Clearing: pair, one price)   ┌─> payout per order (tagged)
-order UTxO ──spend(Settle)──┼──────────── klok withdraw handler ─────────┼─> remainder per partial fill
-solver UTxOs ───────────────┘   reference inputs: Settings, klok script   └─> treasury fee, solver change
-```
+![klok batch settlement transaction](docs/settlement-tx.svg)
 
 ## Guarantees and non-guarantees
 
@@ -160,7 +155,7 @@ devnet/        Yaci DevKit lifecycle for `just test`
 deployments/   Deployment records
 spec/          Protocol specification
 pitch/         Pitch PDF and its HTML source
-docs/          Tooling notes
+docs/          Tooling notes and settlement diagram
 ```
 
 ## Provenance
