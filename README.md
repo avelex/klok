@@ -56,7 +56,7 @@ The deployment record is [`deployments/preprod.json`](deployments/preprod.json).
 
 | Item | Value |
 |---|---|
-| klok script hash | [`fa06249a8d77b7c6fa4226f657536383e6e1e55deebe6a925a5112c2`](https://preprod.cardanoscan.io/script/fa06249a8d77b7c6fa4226f657536383e6e1e55deebe6a925a5112c2) |
+| klok script hash | `fa06249a8d77b7c6fa4226f657536383e6e1e55deebe6a925a5112c2` |
 | Order address | [`addr_test1wraqvfy634mm03h6ggn0v46nvwp7dc09thhtu65jtfg39ss8t3zvg`](https://preprod.cardanoscan.io/address/addr_test1wraqvfy634mm03h6ggn0v46nvwp7dc09thhtu65jtfg39ss8t3zvg) |
 | Settlement credential | [`stake_test17raqvfy634mm03h6ggn0v46nvwp7dc09thhtu65jtfg39ss8r06mz`](https://preprod.cardanoscan.io/stakekey/stake_test17raqvfy634mm03h6ggn0v46nvwp7dc09thhtu65jtfg39ss8r06mz) |
 | Reference script UTxO | `bcefa7840e49bc6c7c8892889d57208319539c7337d2ea71f1a3f4036424780f#0` |
